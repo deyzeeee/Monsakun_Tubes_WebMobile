@@ -1,0 +1,17 @@
+{
+  "name": "monsakun-backend",
+  "version": "1.0.0",
+  "description": "REST API Backend untuk Tugas Besar Pemrograman Web dan Mobile bertema Monsakun (Node.js + Express, in-memory/JSON storage)",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test:smoke": "node scripts/smoke-test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "morgan": "^1.10.0"
+  }
+}

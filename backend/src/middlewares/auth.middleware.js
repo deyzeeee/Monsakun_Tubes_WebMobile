@@ -1,0 +1,84 @@
+const { verifyToken } = require('../utils/token');
+const { AppError } = require('../utils/errors');
+const { store } = require('../data/store');
+
+/**
+ * Wajib login (Bearer Token di header Authorization).
+ */
+function authenticate(req, _res, next) {
+  const authHeader = req.headers.authorization || '';
+  if (!authHeader.startsWith('Bearer ')) {
+    return next(new AppError('Token autentikasi tidak ditemukan. Silakan login terlebih dahulu.', 401));
+  }
+
+  const token = authHeader.slice(7).trim();
+  const payload = verifyToken(token);
+  if (!payload) {
+    return next(new AppError('Token tidak valid atau sudah kedaluwarsa.', 401));
+  }
+
+  const user = store.users.find((u) => u.id === payload.sub);
+  if (!user) {
+    return next(new AppError('Akun pengguna tidak ditemukan.', 401));
+  }
+
+  req.user = {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    username: user.username,
+    role: user.role,
+    grade: user.grade,
+    className: user.className,
+  };
+  return next();
+}
+
+/**
+ * Opsional login: jika token valid maka req.user diisi, jika tidak tetap lanjut.
+ * Berguna untuk endpoint publik (mis. list level/soal) yang ingin menyertakan progress siswa bila sudah login.
+ */
+function optionalAuth(req, _res, next) {
+  const authHeader = req.headers.authorization || '';
+  if (!authHeader.startsWith('Bearer ')) {
+    return next();
+  }
+  const token = authHeader.slice(7).trim();
+  const payload = verifyToken(token);
+  if (payload) {
+    const user = store.users.find((u) => u.id === payload.sub);
+    if (user) {
+      req.user = {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        username: user.username,
+        role: user.role,
+        grade: user.grade,
+        className: user.className,
+      };
+    }
+  }
+  return next();
+}
+
+/**
+ * Batasi akses berdasarkan role ('teacher' | 'student').
+ */
+function authorize(...allowedRoles) {
+  return (req, _res, next) => {
+    if (!req.user) {
+      return next(new AppError('Autentikasi diperlukan.', 401));
+    }
+    if (!allowedRoles.includes(req.user.role)) {
+      return next(new AppError('Anda tidak memiliki izin untuk mengakses resource ini.', 403));
+    }
+    return next();
+  };
+}
+
+module.exports = {
+  authenticate,
+  optionalAuth,
+  authorize,
+};

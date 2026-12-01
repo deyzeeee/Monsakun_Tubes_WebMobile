@@ -1,0 +1,126 @@
+const crypto = require('crypto');
+
+function hashPassword(password) {
+  return crypto.createHash('sha256').update(`monsakun:${password}`).digest('hex');
+}
+
+const DEFAULT_PASSWORD_HASH = hashPassword('password123');
+
+const usersSeed = [
+  {
+    id: 'usr-teacher-1',
+    name: 'Ibu Siti Rahma, S.Pd',
+    email: 'guru@monsakun.id',
+    username: 'guru_siti',
+    passwordHash: DEFAULT_PASSWORD_HASH,
+    role: 'teacher',
+    grade: null,
+    className: 'Wali Kelas 4',
+    createdAt: '2026-11-01T08:00:00.000Z',
+  },
+  {
+    id: 'usr-teacher-2',
+    name: 'Pak Budi Santoso, S.Pd',
+    email: 'admin@monsakun.id',
+    username: 'admin_budi',
+    passwordHash: DEFAULT_PASSWORD_HASH,
+    role: 'teacher',
+    grade: null,
+    className: 'Admin Kurikulum',
+    createdAt: '2026-11-01T08:05:00.000Z',
+  },
+  // 8 Siswa Fokus Kelas 4 SD (4A & 4B) untuk simulasi uji coba 1 kelas & ranking
+  {
+    id: 'usr-student-1',
+    name: 'Andi Pratama',
+    email: 'andi@siswa.monsakun.id',
+    username: 'andi4a',
+    passwordHash: DEFAULT_PASSWORD_HASH,
+    role: 'student',
+    grade: 4,
+    className: '4A',
+    createdAt: '2026-11-02T09:00:00.000Z',
+  },
+  {
+    id: 'usr-student-2',
+    name: 'Nadia Putri',
+    email: 'nadia@siswa.monsakun.id',
+    username: 'nadia4a',
+    passwordHash: DEFAULT_PASSWORD_HASH,
+    role: 'student',
+    grade: 4,
+    className: '4A',
+    createdAt: '2026-11-02T09:05:00.000Z',
+  },
+  {
+    id: 'usr-student-3',
+    name: 'Aulia Zahra',
+    email: 'aulia@siswa.monsakun.id',
+    username: 'aulia4a',
+    passwordHash: DEFAULT_PASSWORD_HASH,
+    role: 'student',
+    grade: 4,
+    className: '4A',
+    createdAt: '2026-11-02T09:10:00.000Z',
+  },
+  {
+    id: 'usr-student-4',
+    name: 'Rizky Ramadhan',
+    email: 'rizky@siswa.monsakun.id',
+    username: 'rizky4a',
+    passwordHash: DEFAULT_PASSWORD_HASH,
+    role: 'student',
+    grade: 4,
+    className: '4A',
+    createdAt: '2026-11-02T09:15:00.000Z',
+  },
+  {
+    id: 'usr-student-5',
+    name: 'Citra Dewi',
+    email: 'citra@siswa.monsakun.id',
+    username: 'citra4b',
+    passwordHash: DEFAULT_PASSWORD_HASH,
+    role: 'student',
+    grade: 4,
+    className: '4B',
+    createdAt: '2026-11-02T09:20:00.000Z',
+  },
+  {
+    id: 'usr-student-6',
+    name: 'Dimas Saputra',
+    email: 'dimas@siswa.monsakun.id',
+    username: 'dimas4b',
+    passwordHash: DEFAULT_PASSWORD_HASH,
+    role: 'student',
+    grade: 4,
+    className: '4B',
+    createdAt: '2026-11-02T09:25:00.000Z',
+  },
+  {
+    id: 'usr-student-7',
+    name: 'Fajar Nugroho',
+    email: 'fajar@siswa.monsakun.id',
+    username: 'fajar4b',
+    passwordHash: DEFAULT_PASSWORD_HASH,
+    role: 'student',
+    grade: 4,
+    className: '4B',
+    createdAt: '2026-11-02T09:30:00.000Z',
+  },
+  {
+    id: 'usr-student-8',
+    name: 'Salsabila Khairunnisa',
+    email: 'salsa@siswa.monsakun.id',
+    username: 'salsa4a',
+    passwordHash: DEFAULT_PASSWORD_HASH,
+    role: 'student',
+    grade: 4,
+    className: '4A',
+    createdAt: '2026-11-02T09:35:00.000Z',
+  },
+];
+
+module.exports = {
+  usersSeed,
+  hashPassword,
+};

@@ -1,0 +1,30 @@
+const syncService = require('../services/sync.service');
+const { sendSuccess } = require('../utils/response');
+
+function getRanking(req, res, next) {
+  try {
+    const snapshot = syncService.getLeaderboardSnapshot({
+      grade: req.query.grade,
+      className: req.query.className,
+      levelId: req.query.levelId,
+      limit: req.query.limit || 20,
+    });
+
+    const etag = `"${snapshot.version}"`;
+    res.setHeader('ETag', etag);
+    res.setHeader('Cache-Control', 'public, max-age=30');
+
+    const clientVersion = req.headers['if-none-match'] || req.query.sinceVersion;
+    if (clientVersion && (clientVersion === etag || clientVersion === snapshot.version)) {
+      return res.status(304).end();
+    }
+
+    return sendSuccess(res, 'Papan peringkat siswa berhasil diambil.', snapshot);
+  } catch (err) {
+    return next(err);
+  }
+}
+
+module.exports = {
+  getRanking,
+};
