@@ -1,8 +1,7 @@
 'use strict';
-// Bank soal: 6 kartu pilihan (3 distractor + 3 kartu pembentuk cerita).
-// acceptedOrders berisi urutan indeks kartu yang sah. allowReverse hanya aktif
-// bila urutan terbalik memang tetap masuk akal untuk soal tersebut.
-const questions = [
+
+// Bank soal default: 6 kartu pilihan (3 distractor + 3 kartu pembentuk cerita).
+const defaultQuestions = [
   { prompt: '7 − 3 = ?', cards: ['Andi sekarang punya 4 apel.', 'Budi meminta 3 apel.', 'Andi punya 7 apel.', 'Andi membeli 3 apel lagi.', 'Andi punya 10 apel.', 'Andi membagikan semua apel.'], acceptedOrders: [[2,1,0]], allowReverse:false },
   { prompt: '5 + 2 = ?', cards: ['Siti memiliki 7 bunga.', 'Siti memetik 5 bunga.', 'Siti menemukan 2 bunga lagi.', 'Siti memberikan 2 bunga.', 'Siti memiliki 3 bunga.', 'Ada 5 bunga di taman.'], acceptedOrders: [[1,2,0]], allowReverse:false },
   { prompt: '9 − 4 = ?', cards: ['Ada 9 ikan di kolam.', 'Tersisa 5 ikan di kolam.', '4 ikan berenang pergi.', 'Ada 4 ikan datang.', 'Tersisa 13 ikan.', 'Kolam itu kosong.'], acceptedOrders: [[0,2,1]], allowReverse:false },
@@ -10,16 +9,21 @@ const questions = [
   { prompt: '2 + 2 = ?', cards: ['A sekarang punya 4 kelereng.', 'A punya 2 kelereng.', 'B memberi A 2 kelereng.', 'A membeli 2 kelereng.', 'A memberikan 2 kelereng kepada B.', 'A punya 6 kelereng.'], acceptedOrders: [[1,2,0],[1,3,0]], allowReverse:false }
 ];
 
+// Akun demo bawaan (bisa langsung dipakai login atau daftar akun baru)
+const defaultAccounts = [
+  { username: 'guru_siti', password: 'password123', name: 'Ibu Siti Rahma', role: 'teacher', className: 'Wali Kelas 4' },
+  { username: 'andi4a', password: 'password123', name: 'Andi Pratama', role: 'student', className: '4A' },
+  { username: 'nadia4a', password: 'password123', name: 'Nadia Putri', role: 'student', className: '4A' },
+];
+
 const $ = (id) => document.getElementById(id);
-const welcome = $('welcome-screen'), quiz = $('quiz-screen'), result = $('result-screen');
+const authScreen = $('auth-screen');
+const quizScreen = $('quiz-screen');
+const resultScreen = $('result-screen');
+const adminScreen = $('admin-screen');
 const DOUBLE_TAP_MS = 350;
 
-let student = '', questionIndex = 0, score = 0, correctCount = 0, order = [], slotCards = [], selectedCard = null, startTime = 0, questionReview = [], pendingCorrect = false;
-let lastSlotTap = { index: -1, time: 0 };
-let soundEnabled = true;
-let audioCtx = null;
-
-// Safe storage wrapper: otomatis fallback ke memori jika localStorage diblokir (mis. iframe/private mode)
+// Safe storage wrapper: otomatis fallback ke memori jika localStorage diblokir
 const memoryStore = {};
 const safeStorage = {
   get(key) {
@@ -45,9 +49,27 @@ const safeStorage = {
   },
 };
 
+let questions = loadQuestions();
+let currentUser = null; // { username, name, role, className, isGuest }
+let authRole = 'student'; // 'student' | 'teacher'
+let authMode = 'login';   // 'login' | 'register'
+
+let student = '';
+let questionIndex = 0;
+let score = 0;
+let correctCount = 0;
+let order = [];
+let slotCards = [];
+let selectedCard = null;
+let startTime = 0;
+let questionReview = [];
+let lastSlotTap = { index: -1, time: 0 };
+
 // --- Web Audio API: Chill Backsound + Audio Ducking + SFX (100% offline) ---
 const BGM_NORMAL_VOL = 0.22;
 const BGM_DUCKED_VOL = 0.035;
+let soundEnabled = true;
+let audioCtx = null;
 let bgmGain = null;
 let bgmTimer = null;
 let bgmStep = 0;
@@ -76,7 +98,6 @@ function setBgmTargetGain(target, rampSec = 0.08) {
   bgmGain.gain.linearRampToValueAtTime(soundEnabled ? target : 0.0001, now + rampSec);
 }
 
-// Kecilkan backsound seketika saat menaruh opsi, lalu naikkan lagi jika popup tidak terbuka
 function duckBgmBriefly(holdMs = 340) {
   if (!soundEnabled || !audioCtx || !bgmGain) return;
   clearTimeout(bgmDuckTimeout);
@@ -88,45 +109,37 @@ function duckBgmBriefly(holdMs = 340) {
   }, holdMs);
 }
 
-// Kecilkan backsound selama popup benar/salah tampil, kembalikan saat popup ditutup
 function setPopupBgmDuck(isOpen) {
   bgmPopupDucked = isOpen;
   clearTimeout(bgmDuckTimeout);
   if (!soundEnabled || !audioCtx || !bgmGain) return;
-  if (isOpen) {
-    setBgmTargetGain(BGM_DUCKED_VOL, 0.04);
-  } else {
-    setBgmTargetGain(BGM_NORMAL_VOL, 0.4);
-  }
+  setBgmTargetGain(isOpen ? BGM_DUCKED_VOL : BGM_NORMAL_VOL, isOpen ? 0.04 : 0.4);
 }
 
-function playBgmNote(ctx, freq, startTime, duration, vol = 0.16, type = 'sine') {
+function playBgmNote(ctx, freq, startTimeSec, duration, vol = 0.16, type = 'sine') {
   if (!bgmGain) return;
   const osc = ctx.createOscillator();
   const filter = ctx.createBiquadFilter();
   const env = ctx.createGain();
   osc.type = type;
-  osc.frequency.setValueAtTime(freq, startTime);
+  osc.frequency.setValueAtTime(freq, startTimeSec);
   filter.type = 'lowpass';
-  filter.frequency.setValueAtTime(950, startTime);
-
-  env.gain.setValueAtTime(0.0001, startTime);
-  env.gain.linearRampToValueAtTime(vol, startTime + 0.09);
-  env.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
-
+  filter.frequency.setValueAtTime(950, startTimeSec);
+  env.gain.setValueAtTime(0.0001, startTimeSec);
+  env.gain.linearRampToValueAtTime(vol, startTimeSec + 0.09);
+  env.gain.exponentialRampToValueAtTime(0.0001, startTimeSec + duration);
   osc.connect(filter);
   filter.connect(env);
   env.connect(bgmGain);
-  osc.start(startTime);
-  osc.stop(startTime + duration + 0.05);
+  osc.start(startTimeSec);
+  osc.stop(startTimeSec + duration + 0.05);
 }
 
-// Progresi chill lo-fi: Fmaj7 -> Em7 -> Dm7 -> Cmaj7
 const CHILL_CHORDS = [
-  { bass: 174.61, pad: [261.63, 329.63, 392.0], mel: [523.25, 659.25] }, // Fmaj7
-  { bass: 164.81, pad: [246.94, 293.66, 392.0], mel: [493.88, 587.33] }, // Em7
-  { bass: 146.83, pad: [220.0, 261.63, 329.63], mel: [440.0, 523.25] },  // Dm7
-  { bass: 130.81, pad: [196.0, 246.94, 329.63], mel: [392.0, 493.88] },  // Cmaj7
+  { bass: 174.61, pad: [261.63, 329.63, 392.0], mel: [523.25, 659.25] },
+  { bass: 164.81, pad: [246.94, 293.66, 392.0], mel: [493.88, 587.33] },
+  { bass: 146.83, pad: [220.0, 261.63, 329.63], mel: [440.0, 523.25] },
+  { bass: 130.81, pad: [196.0, 246.94, 329.63], mel: [392.0, 493.88] },
 ];
 
 function scheduleChillBar() {
@@ -134,14 +147,10 @@ function scheduleChillBar() {
   const chord = CHILL_CHORDS[bgmStep % CHILL_CHORDS.length];
   const now = audioCtx.currentTime + 0.02;
   const barDur = 2.6;
-
-  // Bass lembut + pad electric piano
   playBgmNote(audioCtx, chord.bass, now, barDur, 0.22, 'sine');
   chord.pad.forEach((f, idx) => {
     playBgmNote(audioCtx, f, now + idx * 0.05, barDur * 0.95, 0.11, 'triangle');
   });
-
-  // Melodi petikan halus di ketukan ke-2 dan ke-4
   playBgmNote(audioCtx, chord.mel[0], now + 0.65, 0.85, 0.09, 'sine');
   playBgmNote(audioCtx, chord.mel[1], now + 1.65, 0.9, 0.08, 'sine');
   bgmStep += 1;
@@ -169,9 +178,7 @@ function playTone(ctx, { type = 'sine', startFreq, endFreq = null, startTime: t,
   const vol = ctx.createGain();
   osc.type = type;
   osc.frequency.setValueAtTime(startFreq, t);
-  if (endFreq !== null) {
-    osc.frequency.exponentialRampToValueAtTime(endFreq, t + duration);
-  }
+  if (endFreq !== null) osc.frequency.exponentialRampToValueAtTime(endFreq, t + duration);
   vol.gain.setValueAtTime(0.001, t);
   vol.gain.linearRampToValueAtTime(gain, t + 0.012);
   vol.gain.exponentialRampToValueAtTime(0.001, t + duration);
@@ -181,7 +188,6 @@ function playTone(ctx, { type = 'sine', startFreq, endFreq = null, startTime: t,
   osc.stop(t + duration + 0.02);
 }
 
-// SFX menaruh kartu di opsi jawaban (volume lebih tegas + backsound mengecil seketika)
 function playPlaceSfx() {
   const ctx = getAudioContext();
   if (!ctx) return;
@@ -199,19 +205,16 @@ function playRemoveSfx() {
   playTone(ctx, { type: 'sine', startFreq: 460, endFreq: 240, startTime: now, duration: 0.11, gain: 0.32 });
 }
 
-// SFX jawaban benar (chime ceria + backsound mengecil selama popup)
 function playCorrectSfx() {
   const ctx = getAudioContext();
   if (!ctx) return;
   setPopupBgmDuck(true);
   const now = ctx.currentTime;
-  const notes = [523.25, 659.25, 783.99, 1046.5];
-  notes.forEach((freq, i) => {
+  [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
     playTone(ctx, { type: 'triangle', startFreq: freq, startTime: now + i * 0.085, duration: 0.28, gain: 0.38 });
   });
 }
 
-// SFX jawaban salah (volume lebih jelas & tegas + backsound mengecil selama popup)
 function playWrongSfx() {
   const ctx = getAudioContext();
   if (!ctx) return;
@@ -230,11 +233,45 @@ function toggleSound() {
   btn.setAttribute('aria-label', soundEnabled ? 'Matikan suara' : 'Aktifkan suara');
   btn.title = soundEnabled ? 'Suara aktif' : 'Suara mati';
   if (soundEnabled) {
-    startChillBgm();
+    if (currentUser && currentUser.role === 'student') startChillBgm();
     playPlaceSfx();
   } else {
     stopChillBgm();
   }
+}
+
+// --- Data Helpers (Accounts & Questions) ---
+function loadAccounts() {
+  const raw = safeStorage.get('monsakunAccounts');
+  if (!raw) {
+    safeStorage.set('monsakunAccounts', JSON.stringify(defaultAccounts));
+    return [...defaultAccounts];
+  }
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return [...defaultAccounts];
+  }
+}
+
+function saveAccounts(list) {
+  safeStorage.set('monsakunAccounts', JSON.stringify(list));
+}
+
+function loadQuestions() {
+  const raw = safeStorage.get('monsakunQuestions');
+  if (!raw) return defaultQuestions.map((q) => ({ ...q }));
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length ? parsed : defaultQuestions.map((q) => ({ ...q }));
+  } catch {
+    return defaultQuestions.map((q) => ({ ...q }));
+  }
+}
+
+function saveQuestions(list) {
+  questions = list;
+  safeStorage.set('monsakunQuestions', JSON.stringify(list));
 }
 
 function shuffle(array) {
@@ -247,18 +284,173 @@ function shuffle(array) {
 }
 
 function showScreen(screen) {
-  [welcome, quiz, result].forEach((s) => s.classList.add('hidden'));
+  [authScreen, quizScreen, resultScreen, adminScreen].forEach((s) => s.classList.add('hidden'));
   screen.classList.remove('hidden');
+  $('logout-btn').classList.toggle('hidden', screen === authScreen);
 }
 
 function nameKey(name) {
   return name.trim().toLocaleLowerCase('id-ID');
 }
 
+// --- Auth UI (Login, Daftar, & Mode Testing) ---
+function showAuthMessage(text, isError = true) {
+  const box = $('auth-message');
+  if (!text) {
+    box.classList.add('hidden');
+    return;
+  }
+  box.textContent = text;
+  box.classList.remove('hidden', 'is-error', 'is-success');
+  box.classList.add(isError ? 'is-error' : 'is-success');
+}
+
+function updateAuthUI() {
+  const isStudent = authRole === 'student';
+  const isRegister = authMode === 'register';
+
+  $('role-student-btn').classList.toggle('active', isStudent);
+  $('role-teacher-btn').classList.toggle('active', !isStudent);
+  $('role-student-btn').setAttribute('aria-selected', String(isStudent));
+  $('role-teacher-btn').setAttribute('aria-selected', String(!isStudent));
+
+  $('mode-login-btn').classList.toggle('active', !isRegister);
+  $('mode-register-btn').classList.toggle('active', isRegister);
+
+  $('register-name-field').classList.toggle('hidden', !isRegister);
+  $('register-class-field').classList.toggle('hidden', !(isRegister && isStudent));
+
+  $('auth-username').placeholder = isStudent ? 'Contoh: andi4a' : 'Contoh: guru_siti';
+  const roleLabel = isStudent ? 'Siswa' : 'Guru';
+  $('auth-submit-btn').innerHTML = `${isRegister ? 'Daftar' : 'Masuk'} sebagai ${roleLabel} <span>→</span>`;
+  showAuthMessage('');
+}
+
+function handleAuthSubmit() {
+  const username = $('auth-username').value.trim().toLowerCase();
+  const password = $('auth-password').value;
+  const fullName = $('auth-fullname').value.trim();
+  const className = $('auth-class').value;
+
+  if (!username || !password) {
+    showAuthMessage('Username dan password wajib diisi.');
+    return;
+  }
+
+  const accounts = loadAccounts();
+
+  if (authMode === 'register') {
+    if (!fullName) {
+      showAuthMessage('Nama lengkap wajib diisi untuk mendaftar.');
+      return;
+    }
+    if (password.length < 4) {
+      showAuthMessage('Password minimal 4 karakter.');
+      return;
+    }
+    if (accounts.some((acc) => acc.username.toLowerCase() === username)) {
+      showAuthMessage('Username sudah digunakan. Coba username lain.');
+      return;
+    }
+    const newAccount = {
+      username,
+      password,
+      name: fullName,
+      role: authRole,
+      className: authRole === 'student' ? className : 'Guru',
+    };
+    accounts.push(newAccount);
+    saveAccounts(accounts);
+    showAuthMessage('Akun berhasil dibuat! Mengarahkan...', false);
+    loginAsUser({ ...newAccount, isGuest: false });
+    return;
+  }
+
+  // Login mode
+  const found = accounts.find(
+    (acc) => acc.username.toLowerCase() === username && acc.password === password && acc.role === authRole
+  );
+  if (!found) {
+    showAuthMessage(`Username atau password ${authRole === 'student' ? 'siswa' : 'guru'} salah.`);
+    return;
+  }
+
+  loginAsUser({ ...found, isGuest: false });
+}
+
+function loginAsUser(user) {
+  currentUser = user;
+  showAuthMessage('');
+  $('auth-password').value = '';
+
+  if (user.role === 'teacher') {
+    stopChillBgm();
+    openAdminDashboard();
+    return;
+  }
+
+  // Siswa: cek pengaman 1x mengerjakan untuk akun terdaftar (mode testing bebas diulang)
+  const key = nameKey(user.username || user.name);
+  const played = JSON.parse(safeStorage.get('monsakunPlayed') || '{}');
+  if (!user.isGuest && played[key]) {
+    showAuthMessage('Akun siswa ini sudah pernah mengerjakan Monsakun (batas 1 kali). Hubungi guru untuk reset.');
+    currentUser = null;
+    return;
+  }
+
+  if (!user.isGuest) {
+    played[key] = {
+      key,
+      username: user.username,
+      name: user.name,
+      className: user.className || '4A',
+      status: 'in_progress',
+      startedAt: new Date().toISOString(),
+    };
+    safeStorage.set('monsakunPlayed', JSON.stringify(played));
+  }
+
+  startStudentQuiz(user);
+}
+
+function enterGuestMode(role) {
+  if (role === 'teacher') {
+    loginAsUser({
+      username: 'guest_guru',
+      name: 'Guru (Testing)',
+      role: 'teacher',
+      className: 'Mode Testing',
+      isGuest: true,
+    });
+  } else {
+    loginAsUser({
+      username: 'guest_siswa',
+      name: 'Siswa Testing',
+      role: 'student',
+      className: 'Testing',
+      isGuest: true,
+    });
+  }
+}
+
+function logout() {
+  stopChillBgm();
+  clearActiveSession();
+  currentUser = null;
+  $('feedback-modal').classList.add('hidden');
+  document.body.classList.remove('modal-open');
+  $('review-panel').classList.add('hidden');
+  showScreen(authScreen);
+  updateAuthUI();
+}
+
+// --- Student Quiz Flow ---
 function saveActiveSession(nextIndex = questionIndex) {
+  if (!currentUser || currentUser.isGuest) return;
   safeStorage.set(
     'monsakunActiveSession',
     JSON.stringify({
+      user: currentUser,
       student,
       questionIndex: nextIndex,
       score,
@@ -273,22 +465,8 @@ function clearActiveSession() {
   safeStorage.remove('monsakunActiveSession');
 }
 
-function startGame(name) {
-  student = name.trim();
-  if (!student) return;
-  const played = JSON.parse(safeStorage.get('monsakunPlayed') || '{}');
-  if (played[nameKey(student)]) {
-    alert('Nama ini sudah pernah mengerjakan Monsakun dan hanya diperbolehkan 1 kali.');
-    return;
-  }
-  // Langsung kunci nama sejak klik Mulai agar refresh halaman tidak bisa mengulang dari awal
-  played[nameKey(student)] = {
-    name: student,
-    status: 'in_progress',
-    startedAt: new Date().toISOString(),
-  };
-  safeStorage.set('monsakunPlayed', JSON.stringify(played));
-
+function startStudentQuiz(user) {
+  student = user.name;
   questionIndex = 0;
   score = 0;
   correctCount = 0;
@@ -296,10 +474,10 @@ function startGame(name) {
   startTime = Date.now();
   saveActiveSession(0);
 
-  $('student-display').textContent = student;
+  $('student-display').textContent = user.isGuest ? `${student}` : `${student} (${user.className || '4A'})`;
   $('reset-question').disabled = false;
   startChillBgm();
-  showScreen(quiz);
+  showScreen(quizScreen);
   renderQuestion();
 }
 
@@ -313,7 +491,7 @@ function renderQuestion() {
   $('question-counter').textContent = `Soal ${questionIndex + 1}/${questions.length}`;
   $('progress-percent').textContent = `${Math.round(((questionIndex + 1) / questions.length) * 100)}%`;
   $('progress-bar').style.width = `${((questionIndex + 1) / questions.length) * 100}%`;
-  $('score-display').textContent = `⭐ ${score} poin`;
+  $('score-display').textContent = `${score} poin`;
   $('question-title').textContent = q.prompt;
   $('answer-slots').innerHTML = '';
 
@@ -348,7 +526,6 @@ function handleSlotTap(slotIndex, cardId, slotEl) {
   }
   if (cardId === null) return;
 
-  // Menghilangkan kartu jawaban menggunakan double tap (desktop & mobile)
   const now = Date.now();
   if (lastSlotTap.index === slotIndex && now - lastSlotTap.time <= DOUBLE_TAP_MS) {
     lastSlotTap = { index: -1, time: 0 };
@@ -372,7 +549,6 @@ function renderCards() {
     if (slotCards.includes(cardId)) {
       card.classList.add('card-placeholder');
       card.textContent = 'Dipakai';
-      card.setAttribute('aria-label', 'Kartu sedang digunakan');
       card.draggable = false;
     } else {
       card.textContent = questions[questionIndex].cards[cardId];
@@ -455,7 +631,6 @@ function checkAnswer() {
   const correct = accepted.some((seq) => seq.every((id, i) => slotCards[i] === id));
   const validOrder = accepted.find((seq) => seq.every((id, i) => slotCards[i] === id)) || accepted[0];
   const alternatives = q.acceptedOrders.slice(1).map((seq) => seq.map((id) => q.cards[id]));
-  pendingCorrect = correct;
 
   questionReview.push({
     prompt: q.prompt,
@@ -473,10 +648,9 @@ function checkAnswer() {
     playWrongSfx();
   }
 
-  $('score-display').textContent = `⭐ ${score} poin`;
+  $('score-display').textContent = `${score} poin`;
   $('check-answer').disabled = true;
   $('reset-question').disabled = true;
-  // Simpan progress ke soal berikutnya segera setelah diperiksa agar refresh saat popup tidak bisa mengulang soal ini
   saveActiveSession(questionIndex + 1);
   showFeedback(correct, validOrder.map((id) => q.cards[id]), alternatives);
 }
@@ -484,7 +658,6 @@ function checkAnswer() {
 function showFeedback(correct, answerCards, alternatives = []) {
   const modal = $('feedback-modal');
   const panel = $('feedback-panel');
-  const img = $('feedback-image');
   const revealBtn = $('reveal-answer-btn');
   const dropdown = $('correct-answer-dropdown');
   const altBox = $('correct-answer-alternatives');
@@ -496,13 +669,9 @@ function showFeedback(correct, answerCards, alternatives = []) {
   void panel.offsetWidth;
   panel.classList.add('feedback-enter', correct ? 'is-correct' : 'is-incorrect');
 
-  img.src = correct ? 'assets/feedback-correct.jpg' : 'assets/feedback-wrong.jpg';
-  img.alt = correct ? 'Jawaban benar' : 'Jawaban belum tepat';
-
+  $('feedback-asset-label').textContent = correct ? 'Aset Benar' : 'Aset Salah';
   $('feedback-title').textContent = correct ? 'Jawaban benar!' : 'Belum tepat!';
-  $('feedback-message').textContent = correct
-    ? '+100 poin'
-    : 'Yuk lihat susunan jawaban yang benar.';
+  $('feedback-message').textContent = correct ? '+100 poin' : 'Yuk lihat susunan jawaban yang benar.';
 
   revealBtn.classList.toggle('hidden', correct);
   revealBtn.textContent = 'Lihat jawaban benar ↓';
@@ -533,7 +702,6 @@ function revealCorrectAnswer() {
   const dropdown = $('correct-answer-dropdown');
   const revealBtn = $('reveal-answer-btn');
   const isOpening = dropdown.hidden;
-
   dropdown.hidden = !isOpening;
   if (isOpening) {
     dropdown.classList.remove('dropdown-enter');
@@ -562,50 +730,32 @@ function finishGame() {
   clearActiveSession();
   const elapsed = Math.round((Date.now() - startTime) / 1000);
   const entry = {
+    username: currentUser ? currentUser.username : nameKey(student),
     name: student,
+    className: currentUser ? currentUser.className : '4A',
     status: 'completed',
     score,
     correct: correctCount,
     elapsed,
     date: new Date().toISOString(),
   };
+
   const board = JSON.parse(safeStorage.get('monsakunLeaderboard') || '[]');
   board.push(entry);
   board.sort((a, b) => b.score - a.score || a.elapsed - b.elapsed);
   safeStorage.set('monsakunLeaderboard', JSON.stringify(board.slice(0, 50)));
-  const played = JSON.parse(safeStorage.get('monsakunPlayed') || '{}');
-  played[nameKey(student)] = entry;
-  safeStorage.set('monsakunPlayed', JSON.stringify(played));
+
+  if (currentUser && !currentUser.isGuest) {
+    const played = JSON.parse(safeStorage.get('monsakunPlayed') || '{}');
+    played[nameKey(currentUser.username || student)] = entry;
+    safeStorage.set('monsakunPlayed', JSON.stringify(played));
+  }
+
   $('result-name').textContent = student;
   $('final-score').textContent = score;
   $('correct-count').textContent = `${correctCount}/${questions.length}`;
   renderLeaderboard(board);
-  showScreen(result);
-}
-
-function restoreActiveSession() {
-  const raw = safeStorage.get('monsakunActiveSession');
-  if (!raw) return;
-  try {
-    const saved = JSON.parse(raw);
-    if (!saved || !saved.student) return;
-    student = saved.student;
-    questionIndex = Number(saved.questionIndex) || 0;
-    score = Number(saved.score) || 0;
-    correctCount = Number(saved.correctCount) || 0;
-    questionReview = Array.isArray(saved.questionReview) ? saved.questionReview : [];
-    startTime = Number(saved.startTime) || Date.now();
-    $('student-display').textContent = student;
-    if (questionIndex >= questions.length) {
-      finishGame();
-    } else {
-      $('reset-question').disabled = false;
-      showScreen(quiz);
-      renderQuestion();
-    }
-  } catch {
-    clearActiveSession();
-  }
+  showScreen(resultScreen);
 }
 
 function renderLeaderboard(board) {
@@ -614,38 +764,181 @@ function renderLeaderboard(board) {
   board.slice(0, 10).forEach((entry, i) => {
     const row = document.createElement('div');
     row.className = 'leader-row' + (nameKey(entry.name) === nameKey(student) ? ' you' : '');
-    row.innerHTML = `<span class="leader-rank">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="leader-name"></span><span class="leader-score">${entry.score} pts</span>`;
+    row.innerHTML = `<span class="leader-rank">${i + 1}</span><span class="leader-name"></span><span class="leader-score">${entry.score} pts</span>`;
     row.querySelector('.leader-name').textContent = entry.name;
     holder.append(row);
   });
 }
 
-function handleStartTrigger() {
-  const input = $('student-name');
-  const val = input.value.trim();
-  if (!val) {
-    input.focus();
-    return;
-  }
-  startGame(val);
+// --- Admin Guru Dashboard ---
+function openAdminDashboard() {
+  $('admin-welcome').textContent = `Masuk sebagai ${currentUser.name}`;
+  $('admin-mode-badge').textContent = currentUser.isGuest ? 'Testing' : 'Admin';
+  renderAdminData();
+  showScreen(adminScreen);
 }
 
+function renderAdminData() {
+  const board = JSON.parse(safeStorage.get('monsakunLeaderboard') || '[]');
+  const played = JSON.parse(safeStorage.get('monsakunPlayed') || '{}');
+
+  $('stat-students').textContent = String(board.length);
+  $('stat-questions').textContent = String(questions.length);
+  const avg = board.length ? Math.round(board.reduce((sum, item) => sum + (item.score || 0), 0) / board.length) : 0;
+  $('stat-avg-score').textContent = String(avg);
+
+  // Render daftar siswa & tombol reset akses 1x
+  const studentList = $('admin-students-list');
+  studentList.innerHTML = '';
+  const playedKeys = Object.keys(played);
+  if (board.length === 0 && playedKeys.length === 0) {
+    studentList.innerHTML = '<p class="empty-note">Belum ada siswa yang mengerjakan kuis.</p>';
+  } else {
+    const items = board.length ? board : playedKeys.map((k) => played[k]);
+    items.forEach((item, idx) => {
+      const row = document.createElement('div');
+      row.className = 'admin-row';
+      const lockKey = nameKey(item.username || item.name);
+      const isLocked = Boolean(played[lockKey]);
+      row.innerHTML = `
+        <div class="admin-row-info">
+          <strong>#${idx + 1} ${item.name} (${item.className || '4A'})</strong>
+          <small>Skor: ${item.score ?? 0} poin · Benar: ${item.correct ?? 0}/${questions.length} · Status: ${isLocked ? 'Terkunci (1×)' : 'Bebas'}</small>
+        </div>
+        <div class="admin-row-actions">
+          ${isLocked ? `<button class="secondary-btn compact-btn" data-reset-key="${lockKey}" type="button">Reset 1×</button>` : ''}
+        </div>
+      `;
+      studentList.append(row);
+    });
+
+    studentList.querySelectorAll('[data-reset-key]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-reset-key');
+        const currentPlayed = JSON.parse(safeStorage.get('monsakunPlayed') || '{}');
+        delete currentPlayed[key];
+        safeStorage.set('monsakunPlayed', JSON.stringify(currentPlayed));
+        renderAdminData();
+      });
+    });
+  }
+
+  // Render daftar soal
+  const qList = $('admin-questions-list');
+  qList.innerHTML = '';
+  questions.forEach((q, idx) => {
+    const row = document.createElement('div');
+    row.className = 'admin-row';
+    row.innerHTML = `
+      <div class="admin-row-info">
+        <strong>${idx + 1}. ${q.prompt}</strong>
+        <small>${q.cards.length} kartu · ${q.acceptedOrders.length} jawaban benar</small>
+      </div>
+      <div class="admin-row-actions">
+        ${questions.length > 1 ? `<button class="secondary-btn compact-btn" data-delete-q="${idx}" type="button">Hapus</button>` : ''}
+      </div>
+    `;
+    qList.append(row);
+  });
+
+  qList.querySelectorAll('[data-delete-q]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.getAttribute('data-delete-q'));
+      const updated = questions.filter((_, i) => i !== idx);
+      saveQuestions(updated);
+      renderAdminData();
+    });
+  });
+}
+
+function handleAdminAddQuestion() {
+  const prompt = $('new-q-prompt').value.trim();
+  const cards = [
+    $('new-q-c1').value.trim(),
+    $('new-q-c2').value.trim(),
+    $('new-q-c3').value.trim(),
+    $('new-q-c4').value.trim(),
+    $('new-q-c5').value.trim(),
+    $('new-q-c6').value.trim(),
+  ];
+  if (!prompt || cards.some((c) => !c)) return;
+
+  const updated = [
+    ...questions,
+    { prompt, cards, acceptedOrders: [[0, 1, 2]], allowReverse: false },
+  ];
+  saveQuestions(updated);
+  $('admin-add-question-form').reset();
+  renderAdminData();
+}
+
+function restoreActiveSession() {
+  const raw = safeStorage.get('monsakunActiveSession');
+  if (!raw) return;
+  try {
+    const saved = JSON.parse(raw);
+    if (!saved || !saved.user || !saved.student) return;
+    currentUser = saved.user;
+    student = saved.student;
+    questionIndex = Number(saved.questionIndex) || 0;
+    score = Number(saved.score) || 0;
+    correctCount = Number(saved.correctCount) || 0;
+    questionReview = Array.isArray(saved.questionReview) ? saved.questionReview : [];
+    startTime = Number(saved.startTime) || Date.now();
+    $('student-display').textContent = `${student} (${currentUser.className || '4A'})`;
+    if (questionIndex >= questions.length) {
+      finishGame();
+    } else {
+      $('reset-question').disabled = false;
+      showScreen(quizScreen);
+      renderQuestion();
+    }
+  } catch {
+    clearActiveSession();
+  }
+}
+
+// --- Event Listeners ---
 $('sound-toggle').addEventListener('click', toggleSound);
-$('start-form').addEventListener('submit', (e) => {
-  e.preventDefault();
-  handleStartTrigger();
+$('logout-btn').addEventListener('click', logout);
+
+$('role-student-btn').addEventListener('click', () => {
+  authRole = 'student';
+  updateAuthUI();
 });
-$('start-btn').addEventListener('click', handleStartTrigger);
-$('student-name').addEventListener('keydown', (e) => {
+$('role-teacher-btn').addEventListener('click', () => {
+  authRole = 'teacher';
+  updateAuthUI();
+});
+$('mode-login-btn').addEventListener('click', () => {
+  authMode = 'login';
+  updateAuthUI();
+});
+$('mode-register-btn').addEventListener('click', () => {
+  authMode = 'register';
+  updateAuthUI();
+});
+
+$('auth-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  handleAuthSubmit();
+});
+$('auth-submit-btn').addEventListener('click', handleAuthSubmit);
+$('auth-password').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') {
     e.preventDefault();
-    handleStartTrigger();
+    handleAuthSubmit();
   }
 });
+
+$('guest-student-btn').addEventListener('click', () => enterGuestMode('student'));
+$('guest-teacher-btn').addEventListener('click', () => enterGuestMode('teacher'));
+
 $('check-answer').addEventListener('click', checkAnswer);
 $('reveal-answer-btn').addEventListener('click', revealCorrectAnswer);
 $('continue-btn').addEventListener('click', continueAfterFeedback);
 $('reset-question').addEventListener('click', resetQuestion);
+
 $('review-btn').addEventListener('click', () => {
   const panel = $('review-panel');
   panel.classList.toggle('hidden');
@@ -658,10 +951,31 @@ $('review-btn').addEventListener('click', () => {
       )
       .join('');
 });
-$('finish-btn').addEventListener('click', () => {
-  alert('Terima kasih sudah bermain!');
-  $('review-panel').classList.add('hidden');
+$('finish-btn').addEventListener('click', logout);
+
+// Admin tabs & actions
+$('admin-tab-students').addEventListener('click', () => {
+  $('admin-tab-students').classList.add('active');
+  $('admin-tab-questions').classList.remove('active');
+  $('admin-students-panel').classList.remove('hidden');
+  $('admin-questions-panel').classList.add('hidden');
+});
+$('admin-tab-questions').addEventListener('click', () => {
+  $('admin-tab-questions').classList.add('active');
+  $('admin-tab-students').classList.remove('active');
+  $('admin-questions-panel').classList.remove('hidden');
+  $('admin-students-panel').classList.add('hidden');
+});
+$('admin-clear-all').addEventListener('click', () => {
+  safeStorage.remove('monsakunPlayed');
+  renderAdminData();
+});
+$('admin-save-question-btn').addEventListener('click', handleAdminAddQuestion);
+$('admin-add-question-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  handleAdminAddQuestion();
 });
 
-// Pulihkan sesi otomatis jika halaman di-refresh di tengah pengerjaan
+// Init
+updateAuthUI();
 restoreActiveSession();

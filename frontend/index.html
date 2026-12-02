@@ -11,52 +11,190 @@
   <main class="app-shell">
     <header class="topbar">
       <a class="brand" href="#" aria-label="Monsakun beranda"><span class="brand-icon">✦</span> monsakun<span class="brand-dot">.</span></a>
-      <button id="sound-toggle" class="sound-btn" type="button" aria-label="Matikan suara" title="Suara aktif">🔊</button>
+      <div class="topbar-actions">
+        <button id="sound-toggle" class="sound-btn" type="button" aria-label="Matikan suara" title="Suara aktif">🔊</button>
+        <button id="logout-btn" class="secondary-btn compact-btn hidden" type="button">Keluar</button>
+      </div>
     </header>
 
-    <section id="welcome-screen" class="screen welcome-screen">
+    <!-- HALAMAN LOGIN & DAFTAR (SISWA / GURU) -->
+    <section id="auth-screen" class="screen welcome-screen">
       <div class="welcome-art">
-        <img class="hero-illustration" src="assets/hero-mascot.jpg" alt="Maskot rubah detektif matematika Monsakun">
+        <!-- Tempatkan aset gambar manual Anda di frontend/assets/ -->
+        <div class="asset-slot" aria-label="Slot gambar ilustrasi utama">
+          <span class="asset-slot-label">Aset Gambar Utama</span>
+          <small>Taruh ilustrasi manual di <code>frontend/assets/</code></small>
+        </div>
       </div>
+
       <div class="welcome-content">
         <h1>Susun cerita,<br><span>temukan jawaban!</span></h1>
-        <p class="intro">Susun 3 kartu cerita agar cocok dengan soal matematika.</p>
-        <form id="start-form" class="name-form">
-          <label for="student-name">Nama kamu</label>
-          <div class="name-input-row"><input id="student-name" type="text" maxlength="24" placeholder="Tulis namamu..." autocomplete="off" required><button id="start-btn" class="primary-btn" type="button">Mulai <span>→</span></button></div>
+        <p class="intro">Masuk sebagai siswa untuk bermain atau sebagai guru untuk mengelola soal &amp; nilai.</p>
+
+        <!-- Pilihan Role: Siswa / Guru -->
+        <div class="segmented-tabs" role="tablist" aria-label="Pilih peran">
+          <button id="role-student-btn" class="seg-btn active" type="button" role="tab" aria-selected="true">Siswa</button>
+          <button id="role-teacher-btn" class="seg-btn" type="button" role="tab" aria-selected="false">Guru</button>
+        </div>
+
+        <!-- Mode: Masuk / Daftar -->
+        <div class="mode-switch">
+          <button id="mode-login-btn" class="mode-link active" type="button">Masuk</button>
+          <span class="mode-sep">·</span>
+          <button id="mode-register-btn" class="mode-link" type="button">Daftar Akun Baru</button>
+        </div>
+
+        <form id="auth-form" class="auth-form">
+          <div id="register-name-field" class="form-field hidden">
+            <label for="auth-fullname">Nama lengkap</label>
+            <input id="auth-fullname" type="text" maxlength="32" placeholder="Contoh: Andi Pratama" autocomplete="name">
+          </div>
+
+          <div id="register-class-field" class="form-field hidden">
+            <label for="auth-class">Kelas</label>
+            <select id="auth-class">
+              <option value="4A">Kelas 4A</option>
+              <option value="4B">Kelas 4B</option>
+              <option value="4C">Kelas 4C</option>
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label for="auth-username">Username</label>
+            <input id="auth-username" type="text" maxlength="24" placeholder="Contoh: andi4a" autocomplete="username" required>
+          </div>
+
+          <div class="form-field">
+            <label for="auth-password">Password</label>
+            <input id="auth-password" type="password" maxlength="32" placeholder="Masukkan password..." autocomplete="current-password" required>
+          </div>
+
+          <p id="auth-message" class="auth-message hidden" role="alert"></p>
+
+          <button id="auth-submit-btn" class="primary-btn full-btn" type="button">Masuk sebagai Siswa <span>→</span></button>
         </form>
+
+        <!-- Opsi Masuk Tanpa Daftar (Mode Testing) -->
+        <div class="testing-divider"><span>atau masuk cepat (testing)</span></div>
+        <div class="testing-actions">
+          <button id="guest-student-btn" class="secondary-btn" type="button">Masuk Siswa (Testing)</button>
+          <button id="guest-teacher-btn" class="secondary-btn" type="button">Masuk Guru (Testing)</button>
+        </div>
       </div>
     </section>
 
+    <!-- HALAMAN KUIS SISWA -->
     <section id="quiz-screen" class="screen quiz-screen hidden" aria-live="polite">
-      <div class="quiz-header"><div class="student-pill"><span>👋</span> <span id="student-display">Hai!</span></div><div class="progress-label"><span id="question-counter">Soal 1/5</span><span id="progress-percent">20%</span></div></div>
+      <div class="quiz-header">
+        <div class="student-pill"><span id="student-display">Siswa</span></div>
+        <div class="progress-label"><span id="question-counter">Soal 1/5</span><span id="progress-percent">20%</span></div>
+      </div>
       <div class="progress-track"><div id="progress-bar" class="progress-bar"></div></div>
       <div class="quiz-card">
-        <div class="question-meta"><span class="level-pill">🧩 Susun Cerita</span><span id="score-display">⭐ 0 poin</span></div>
+        <div class="question-meta"><span class="level-pill">Susun Cerita</span><span id="score-display">0 poin</span></div>
         <h2 id="question-title">7 − 3 = ?</h2>
-        <div class="answer-area"><div class="area-heading"><span>🧺</span> Jawaban kamu <span class="area-hint">(ketuk 2× untuk hapus)</span></div><div id="answer-slots" class="answer-slots"></div></div>
-        <div class="cards-area"><div class="area-heading"><span>🃏</span> Pilih kartu</div><div id="story-cards" class="story-cards"></div></div>
-        <div class="quiz-actions"><button id="reset-question" class="secondary-btn" type="button">↻ Acak ulang</button><button id="check-answer" class="primary-btn" type="button" disabled>Periksa <span>→</span></button></div>
+        <div class="answer-area">
+          <div class="area-heading">Jawaban kamu <span class="area-hint">(ketuk 2× untuk hapus)</span></div>
+          <div id="answer-slots" class="answer-slots"></div>
+        </div>
+        <div class="cards-area">
+          <div class="area-heading">Pilih kartu</div>
+          <div id="story-cards" class="story-cards"></div>
+        </div>
+        <div class="quiz-actions">
+          <button id="reset-question" class="secondary-btn" type="button">↻ Acak ulang</button>
+          <button id="check-answer" class="primary-btn" type="button" disabled>Periksa <span>→</span></button>
+        </div>
       </div>
     </section>
 
+    <!-- HALAMAN HASIL & LEADERBOARD SISWA -->
     <section id="result-screen" class="screen result-screen hidden">
       <div class="result-hero">
-        <img class="result-trophy-img" src="assets/result-trophy.jpg" alt="Piala kemenangan Monsakun">
+        <div class="asset-slot result-asset-slot" aria-label="Slot gambar piala hasil">
+          <span class="asset-slot-label">Aset Piala</span>
+        </div>
         <h1>Hebat, <span id="result-name">Teman!</span></h1>
       </div>
-      <div class="score-summary"><div><span class="summary-label">Skor</span><strong id="final-score">0</strong><span class="summary-unit">poin</span></div><div><span class="summary-label">Benar</span><strong id="correct-count">0/5</strong><span class="summary-unit">soal</span></div></div>
-      <section class="leaderboard"><div class="leaderboard-title"><h2>Leaderboard <span>🏅</span></h2><span class="leaderboard-badge">Lokal</span></div><div id="leaderboard-list" class="leaderboard-list"></div></section>
-      <div class="result-actions"><button id="review-btn" class="secondary-btn" type="button">Lihat hasil</button><button id="finish-btn" class="primary-btn" type="button">Selesai <span>✓</span></button></div>
+      <div class="score-summary">
+        <div><span class="summary-label">Skor</span><strong id="final-score">0</strong><span class="summary-unit">poin</span></div>
+        <div><span class="summary-label">Benar</span><strong id="correct-count">0/5</strong><span class="summary-unit">soal</span></div>
+      </div>
+      <section class="leaderboard">
+        <div class="leaderboard-title"><h2>Leaderboard</h2><span class="leaderboard-badge">Lokal</span></div>
+        <div id="leaderboard-list" class="leaderboard-list"></div>
+      </section>
+      <div class="result-actions">
+        <button id="review-btn" class="secondary-btn" type="button">Lihat hasil</button>
+        <button id="finish-btn" class="primary-btn" type="button">Kembali ke Login <span>→</span></button>
+      </div>
       <div id="review-panel" class="review-panel hidden"></div>
+    </section>
+
+    <!-- HALAMAN ADMIN GURU -->
+    <section id="admin-screen" class="screen admin-screen hidden">
+      <div class="admin-header">
+        <div>
+          <h1>Dashboard Guru</h1>
+          <p id="admin-welcome" class="admin-sub">Masuk sebagai Guru</p>
+        </div>
+        <span id="admin-mode-badge" class="leaderboard-badge">Admin</span>
+      </div>
+
+      <div class="admin-stats">
+        <div class="stat-box"><span class="summary-label">Total Siswa</span><strong id="stat-students">0</strong></div>
+        <div class="stat-box"><span class="summary-label">Total Soal</span><strong id="stat-questions">0</strong></div>
+        <div class="stat-box"><span class="summary-label">Rata-rata Skor</span><strong id="stat-avg-score">0</strong></div>
+      </div>
+
+      <div class="segmented-tabs admin-tabs">
+        <button id="admin-tab-students" class="seg-btn active" type="button">Data Siswa &amp; Ranking</button>
+        <button id="admin-tab-questions" class="seg-btn" type="button">Kelola Soal</button>
+      </div>
+
+      <!-- Tab Data Siswa -->
+      <section id="admin-students-panel" class="admin-panel">
+        <div class="admin-panel-head">
+          <h2>Hasil &amp; Peringkat Siswa</h2>
+          <button id="admin-clear-all" class="secondary-btn compact-btn" type="button">Reset Semua Akses</button>
+        </div>
+        <div id="admin-students-list" class="admin-list"></div>
+      </section>
+
+      <!-- Tab Kelola Soal -->
+      <section id="admin-questions-panel" class="admin-panel hidden">
+        <div class="admin-panel-head">
+          <h2>Daftar Soal Monsakun</h2>
+        </div>
+        <div id="admin-questions-list" class="admin-list"></div>
+
+        <form id="admin-add-question-form" class="admin-add-form">
+          <h3>Tambah Soal Baru</h3>
+          <div class="form-field">
+            <label for="new-q-prompt">Soal / Persamaan Target</label>
+            <input id="new-q-prompt" type="text" placeholder="Contoh: 6 + 4 = ?" required>
+          </div>
+          <div class="admin-cards-grid">
+            <input id="new-q-c1" type="text" placeholder="Kartu 1 (Benar - Langkah 1)" required>
+            <input id="new-q-c2" type="text" placeholder="Kartu 2 (Benar - Langkah 2)" required>
+            <input id="new-q-c3" type="text" placeholder="Kartu 3 (Benar - Langkah 3)" required>
+            <input id="new-q-c4" type="text" placeholder="Kartu 4 (Pengecoh)" required>
+            <input id="new-q-c5" type="text" placeholder="Kartu 5 (Pengecoh)" required>
+            <input id="new-q-c6" type="text" placeholder="Kartu 6 (Pengecoh)" required>
+          </div>
+          <button id="admin-save-question-btn" class="primary-btn" type="button">Simpan Soal Baru</button>
+        </form>
+      </section>
     </section>
   </main>
 
   <!-- Popup Modal Feedback Jawaban Benar / Salah -->
   <div id="feedback-modal" class="feedback-modal hidden" role="dialog" aria-modal="true" aria-labelledby="feedback-title">
     <section id="feedback-panel" class="feedback-panel" aria-live="assertive">
-      <img id="feedback-image" class="feedback-image" src="assets/feedback-correct.jpg" alt="Ilustrasi hasil jawaban">
-      <h3 id="feedback-title">Benar!</h3>
+      <div id="feedback-asset-slot" class="asset-slot feedback-asset-slot" aria-label="Slot gambar feedback">
+        <span id="feedback-asset-label" class="asset-slot-label">Aset Benar</span>
+      </div>
+      <h3 id="feedback-title">Jawaban benar!</h3>
       <p id="feedback-message"></p>
       <div class="feedback-actions">
         <button id="reveal-answer-btn" class="secondary-btn hidden" type="button">Lihat jawaban benar ↓</button>
