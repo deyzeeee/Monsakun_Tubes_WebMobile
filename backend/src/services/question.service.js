@@ -33,10 +33,11 @@ function formatQuestionForRole(question, user = null) {
   };
 
   if (user && user.role === 'student') {
-    const solved = store.attempts.some(
-      (a) => a.userId === user.id && a.questionId === question.id && a.isCorrect
+    const userAttempts = store.attempts.filter(
+      (a) => a.userId === user.id && a.questionId === question.id
     );
-    base.isSolved = solved;
+    base.isAttempted = userAttempts.length > 0;
+    base.isSolved = userAttempts.some((a) => a.isCorrect);
   }
 
   return base;

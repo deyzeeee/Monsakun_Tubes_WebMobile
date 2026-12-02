@@ -134,12 +134,18 @@ function submitAnswer(
     }
   }
 
-  const alreadySolved = store.attempts.some(
-    (a) => a.userId === user.id && a.questionId === question.id && a.isCorrect
+  const alreadyAttempted = store.attempts.some(
+    (a) => a.userId === user.id && a.questionId === question.id
   );
+  if (alreadyAttempted) {
+    throw new AppError(
+      'Kamu sudah pernah mengerjakan soal ini. Setiap siswa hanya diperbolehkan mengerjakan 1 kali.',
+      409
+    );
+  }
 
   const evaluation = evaluateMonsakunAnswer(question, selectedCardIds);
-  const scoreEarned = evaluation.isCorrect ? (alreadySolved ? 0 : question.points) : 0;
+  const scoreEarned = evaluation.isCorrect ? question.points : 0;
 
   const validTimestamp =
     submittedAt && !Number.isNaN(Date.parse(submittedAt))
@@ -183,7 +189,7 @@ function submitAnswer(
     matchedAnswerIndex: evaluation.matchedAnswerIndex,
     totalValidAnswers: question.validAnswers.length,
     scoreEarned,
-    alreadySolvedBefore: alreadySolved,
+    alreadySolvedBefore: false,
     explanation: evaluation.isCorrect ? question.explanation : null,
     submittedAt: attempt.submittedAt,
   };

@@ -36,6 +36,13 @@ const safeStorage = {
       memoryStore[key] = String(value);
     }
   },
+  remove(key) {
+    try {
+      window.localStorage.removeItem(key);
+    } catch {
+      delete memoryStore[key];
+    }
+  },
 };
 
 // --- Web Audio API: Chill Backsound + Audio Ducking + SFX (100% offline) ---
@@ -248,19 +255,47 @@ function nameKey(name) {
   return name.trim().toLocaleLowerCase('id-ID');
 }
 
+function saveActiveSession(nextIndex = questionIndex) {
+  safeStorage.set(
+    'monsakunActiveSession',
+    JSON.stringify({
+      student,
+      questionIndex: nextIndex,
+      score,
+      correctCount,
+      questionReview,
+      startTime,
+    })
+  );
+}
+
+function clearActiveSession() {
+  safeStorage.remove('monsakunActiveSession');
+}
+
 function startGame(name) {
   student = name.trim();
   if (!student) return;
   const played = JSON.parse(safeStorage.get('monsakunPlayed') || '{}');
   if (played[nameKey(student)]) {
-    alert('Nama ini sudah pernah bermain di perangkat ini.');
+    alert('Nama ini sudah pernah mengerjakan Monsakun dan hanya diperbolehkan 1 kali.');
     return;
   }
+  // Langsung kunci nama sejak klik Mulai agar refresh halaman tidak bisa mengulang dari awal
+  played[nameKey(student)] = {
+    name: student,
+    status: 'in_progress',
+    startedAt: new Date().toISOString(),
+  };
+  safeStorage.set('monsakunPlayed', JSON.stringify(played));
+
   questionIndex = 0;
   score = 0;
   correctCount = 0;
   questionReview = [];
   startTime = Date.now();
+  saveActiveSession(0);
+
   $('student-display').textContent = student;
   $('reset-question').disabled = false;
   startChillBgm();
@@ -441,6 +476,8 @@ function checkAnswer() {
   $('score-display').textContent = `⭐ ${score} poin`;
   $('check-answer').disabled = true;
   $('reset-question').disabled = true;
+  // Simpan progress ke soal berikutnya segera setelah diperiksa agar refresh saat popup tidak bisa mengulang soal ini
+  saveActiveSession(questionIndex + 1);
   showFeedback(correct, validOrder.map((id) => q.cards[id]), alternatives);
 }
 
@@ -522,8 +559,16 @@ function continueAfterFeedback() {
 }
 
 function finishGame() {
+  clearActiveSession();
   const elapsed = Math.round((Date.now() - startTime) / 1000);
-  const entry = { name: student, score, correct: correctCount, elapsed, date: new Date().toISOString() };
+  const entry = {
+    name: student,
+    status: 'completed',
+    score,
+    correct: correctCount,
+    elapsed,
+    date: new Date().toISOString(),
+  };
   const board = JSON.parse(safeStorage.get('monsakunLeaderboard') || '[]');
   board.push(entry);
   board.sort((a, b) => b.score - a.score || a.elapsed - b.elapsed);
@@ -536,6 +581,31 @@ function finishGame() {
   $('correct-count').textContent = `${correctCount}/${questions.length}`;
   renderLeaderboard(board);
   showScreen(result);
+}
+
+function restoreActiveSession() {
+  const raw = safeStorage.get('monsakunActiveSession');
+  if (!raw) return;
+  try {
+    const saved = JSON.parse(raw);
+    if (!saved || !saved.student) return;
+    student = saved.student;
+    questionIndex = Number(saved.questionIndex) || 0;
+    score = Number(saved.score) || 0;
+    correctCount = Number(saved.correctCount) || 0;
+    questionReview = Array.isArray(saved.questionReview) ? saved.questionReview : [];
+    startTime = Number(saved.startTime) || Date.now();
+    $('student-display').textContent = student;
+    if (questionIndex >= questions.length) {
+      finishGame();
+    } else {
+      $('reset-question').disabled = false;
+      showScreen(quiz);
+      renderQuestion();
+    }
+  } catch {
+    clearActiveSession();
+  }
 }
 
 function renderLeaderboard(board) {
@@ -592,3 +662,6 @@ $('finish-btn').addEventListener('click', () => {
   alert('Terima kasih sudah bermain!');
   $('review-panel').classList.add('hidden');
 });
+
+// Pulihkan sesi otomatis jika halaman di-refresh di tengah pengerjaan
+restoreActiveSession();

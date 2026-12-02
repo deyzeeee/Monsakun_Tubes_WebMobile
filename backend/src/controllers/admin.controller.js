@@ -61,6 +61,18 @@ function questionStats(req, res, next) {
   }
 }
 
+function resetStudentAttempts(req, res, next) {
+  try {
+    const result = adminService.resetStudentAttempts(req.params.id, {
+      questionId: req.query.questionId || null,
+      levelId: req.query.levelId || null,
+    });
+    return sendSuccess(res, 'Riwayat pengerjaan siswa berhasil di-reset oleh guru.', result);
+  } catch (err) {
+    return next(err);
+  }
+}
+
 function resetSeed(_req, res, next) {
   try {
     const summary = adminService.resetSeedData();
@@ -76,6 +88,7 @@ module.exports = {
   studentDetail,
   createStudent,
   deleteStudent,
+  resetStudentAttempts,
   questionStats,
   resetSeed,
 };

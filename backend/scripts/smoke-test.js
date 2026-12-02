@@ -168,7 +168,30 @@ async function run() {
     assert.strictEqual(dash.statusCode, 200);
     assert.strictEqual(dash.body.data.summary.totalQuestions, 30);
 
-    console.log('ALL SMOKE TESTS PASSED! (8/8 groups, including Offline Sync & ETag 304)');
+    // 9. Pengaman 1 user hanya bisa 1x mengerjakan per soal (409 Conflict) + reset oleh guru
+    const retryBlocked = await request(port, 'POST', '/api/v1/attempts', {
+      token: studentToken,
+      body: { questionId: 'q-1-03', selectedCardIds: ['c1', 'c2', 'c3'], durationSeconds: 10 },
+    });
+    assert.strictEqual(retryBlocked.statusCode, 409);
+    assert.strictEqual(retryBlocked.body.status, 'error');
+
+    const teacherReset = await request(
+      port,
+      'DELETE',
+      '/api/v1/admin/students/usr-student-1/attempts?questionId=q-1-03',
+      { token: teacherToken }
+    );
+    assert.strictEqual(teacherReset.statusCode, 200);
+    assert.strictEqual(teacherReset.body.data.removedAttempts, 1);
+
+    const afterReset = await request(port, 'POST', '/api/v1/attempts', {
+      token: studentToken,
+      body: { questionId: 'q-1-03', selectedCardIds: ['c1', 'c2', 'c3'], durationSeconds: 11 },
+    });
+    assert.strictEqual(afterReset.statusCode, 201);
+
+    console.log('ALL SMOKE TESTS PASSED! (9/9 groups, including 1x Attempt Lock & Offline Sync)');
   } finally {
     server.close();
   }

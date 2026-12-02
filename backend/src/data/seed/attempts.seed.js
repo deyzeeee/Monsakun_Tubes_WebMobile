@@ -54,19 +54,6 @@ const attemptsSeed = [
   },
   // Andi Pratama (Kelas 4A)
   {
-    id: 'att-5',
-    userId: 'usr-student-1',
-    levelId: 'lvl-1',
-    questionId: 'q-1-01',
-    selectedCardIds: ['c1', 'c5', 'c3'],
-    isCorrect: false,
-    matchedAnswerIndex: -1,
-    scoreEarned: 0,
-    durationSeconds: 30,
-    feedback: 'Ada kartu pengecoh yang tidak sesuai dengan persamaan target. Coba cek kembali angkanya!',
-    submittedAt: '2026-11-28T08:00:00.000Z',
-  },
-  {
     id: 'att-6',
     userId: 'usr-student-1',
     levelId: 'lvl-1',

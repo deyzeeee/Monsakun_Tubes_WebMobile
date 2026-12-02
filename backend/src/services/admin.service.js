@@ -157,6 +157,30 @@ function getQuestionAnalytics(questionId) {
   };
 }
 
+function resetStudentAttempts(studentId, { questionId = null, levelId = null } = {}) {
+  const student = store.users.find((u) => u.id === studentId && u.role === 'student');
+  if (!student) {
+    throw new AppError(`Siswa dengan id '${studentId}' tidak ditemukan.`, 404);
+  }
+
+  let removedCount = 0;
+  for (let i = store.attempts.length - 1; i >= 0; i -= 1) {
+    const att = store.attempts[i];
+    if (att.userId !== studentId) continue;
+    if (questionId && att.questionId !== questionId) continue;
+    if (levelId && att.levelId !== levelId) continue;
+    store.attempts.splice(i, 1);
+    removedCount += 1;
+  }
+  store.save();
+
+  return {
+    studentId: student.id,
+    studentName: student.name,
+    removedAttempts: removedCount,
+  };
+}
+
 function resetSeedData() {
   store.reset();
   return {
@@ -173,6 +197,7 @@ module.exports = {
   getStudentDetail,
   createStudentByTeacher,
   deleteStudent,
+  resetStudentAttempts,
   getQuestionAnalytics,
   resetSeedData,
 };
