@@ -1,16 +1,23 @@
-# React + Vite
+# Monsakun Frontend Website (React + Vite + Tailwind CSS)
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Aplikasi web **Monsakun** berbasis **React 19 + Vite + Tailwind CSS v4 + React Router** dengan desain tema buku tulis.
 
-Currently, two official plugins are available:
+## Fitur Utama
+- **Login & Daftar (Siswa / Guru)** + mode **Masuk Siswa/Guru (Latihan)** tanpa daftar untuk testing.
+- **Dashboard Siswa (3 Level Bertingkat):** Level 1 Mudah, Level 2 Sedang, Level 3 Sulit Multi-Jawaban (total 30 soal Kelas 4 SD).
+- **Kuis Interaktif:** *Drag & drop*, *tap* untuk memilih, **ketuk 2× (double tap)** untuk menghapus kartu jawaban, dan pintasan `Backspace`.
+- **Popup Feedback Benar / Salah:** Lengkap dengan tombol **"Lihat jawaban benar ↓"** (termasuk alternatif jawaban benar) saat jawaban belum tepat.
+- **Backsound Chill & SFX:** Musik latar Web Audio API yang otomatis mengecil (*ducking*) saat meletakkan kartu maupun saat popup feedback terbuka.
+- **Offline-First & Pengaman 1×:** Soal tetap bisa dikerjakan saat offline (dinilai dengan SHA-256 dan disinkronkan otomatis saat sinyal kembali), serta anti-refresh agar akun terdaftar hanya bisa mengerjakan 1× per soal.
+- **Dashboard Admin Guru:** Manajemen akun siswa, tombol **Reset 1×**, unduh rekap nilai CSV, CRUD soal (6 kartu + pembuat multi-kunci jawaban), serta analitik distribusi jawaban.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Cara Menjalankan
+```bash
+cd frontend/website
+npm install
+npm run dev
+```
+Secara otomatis `/api` diproxy ke `http://localhost:5000` (backend).
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Menambahkan Aset Gambar Manual
+Tempatkan file gambar manual Anda di `frontend/website/src/assets/`, lalu pasangkan pada placeholder di `src/pages/Login.jsx`, `src/pages/Leaderboard.jsx`, dan `src/components/FeedbackModal.jsx`.

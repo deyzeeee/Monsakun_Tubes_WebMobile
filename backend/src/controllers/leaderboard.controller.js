@@ -1,9 +1,9 @@
 const syncService = require('../services/sync.service');
 const { sendSuccess } = require('../utils/response');
 
-function getRanking(req, res, next) {
+async function getRanking(req, res, next) {
   try {
-    const snapshot = syncService.getLeaderboardSnapshot({
+    const snapshot = await syncService.getLeaderboardSnapshot({
       grade: req.query.grade,
       className: req.query.className,
       levelId: req.query.levelId,

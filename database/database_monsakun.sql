@@ -155,3 +155,62 @@ INSERT INTO soal (level, pertanyaan, kartu_kalimat, kunci_jawaban) VALUES
 (3, 'Tantangan Terakhir! Susunlah 3 kartu di bawah ini menjadi cerita perkalian atau pembagian yang bernilai benar!',
  '[{"id": "A", "teks": "Ibu membeli 3 pak buku gambar untuk lomba mewarnai."}, {"id": "B", "teks": "Setiap pak berisi 12 buku gambar."}, {"id": "C", "teks": "Di meja lain, ada 72 buku gambar yang dibagi rata ke dalam 2 tumpukan."}, {"id": "D", "teks": "Panitia menghitung jumlah buku gambar pada satu tumpukan tersebut."}, {"id": "E", "teks": "Hasil perhitungan menunjukkan jumlah tepat 36 buku gambar."}, {"id": "F", "teks": "Hasil perhitungan menunjukkan jumlah tepat 32 buku gambar."}]',
  '[["A", "B", "E"], ["B", "A", "E"], ["C", "D", "E"]]');
+
+-- ========================================================
+-- 5. EKSTENSI FULL-STACK (AUTH, POIN, & PENGAMAN 1x LOCK)
+-- Aman dijalankan ulang (idempotent) tanpa menghapus data soal lama.
+-- ========================================================
+ALTER TABLE admin_guru
+  ADD COLUMN IF NOT EXISTS nama_lengkap TEXT DEFAULT 'Guru Monsakun',
+  ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
+
+INSERT INTO admin_guru (username, password, nama_lengkap)
+VALUES ('guru_sd', 'monsakun123', 'Guru SD Kelas 4')
+ON CONFLICT (username) DO NOTHING;
+
+ALTER TABLE soal
+  ADD COLUMN IF NOT EXISTS poin INT DEFAULT 100,
+  ADD COLUMN IF NOT EXISTS penjelasan TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
+
+UPDATE soal SET poin = 100 WHERE level = 1 AND (poin IS NULL OR poin = 100);
+UPDATE soal SET poin = 150 WHERE level = 2 AND (poin IS NULL OR poin = 100);
+UPDATE soal SET poin = 200 WHERE level = 3 AND (poin IS NULL OR poin = 100);
+
+ALTER TABLE siswa
+  ADD COLUMN IF NOT EXISTS username TEXT UNIQUE,
+  ADD COLUMN IF NOT EXISTS password_hash TEXT,
+  ADD COLUMN IF NOT EXISTS rombel TEXT DEFAULT '4A',
+  ADD COLUMN IF NOT EXISTS jumlah_benar INT DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS total_dikerjakan INT DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS durasi_detik INT DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS terkunci BOOLEAN DEFAULT FALSE,
+  ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
+
+CREATE TABLE IF NOT EXISTS riwayat_jawaban (
+  id SERIAL PRIMARY KEY,
+  siswa_id INT NOT NULL REFERENCES siswa(id) ON DELETE CASCADE,
+  soal_id INT NOT NULL REFERENCES soal(id) ON DELETE CASCADE,
+  level INT NOT NULL,
+  kartu_dipilih JSONB NOT NULL,
+  benar BOOLEAN NOT NULL,
+  matched_answer_index INT DEFAULT -1,
+  skor_didapat INT DEFAULT 0,
+  durasi_detik INT DEFAULT 0,
+  client_attempt_id TEXT,
+  submitted_at TIMESTAMPTZ DEFAULT NOW(),
+  CONSTRAINT uq_siswa_soal_sekali UNIQUE (siswa_id, soal_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_riwayat_client_attempt
+  ON riwayat_jawaban (siswa_id, client_attempt_id);
+
+-- ========================================================
+-- 6. OPSIONAL: KEAMANAN ROW LEVEL SECURITY (RLS) SUPABASE
+-- Jalankan bagian ini jika backend terhubung menggunakan SUPABASE_SERVICE_ROLE_KEY
+-- agar akses langsung dari client browser menggunakan anon key diblokir otomatis.
+-- ========================================================
+-- ALTER TABLE admin_guru ENABLE ROW LEVEL SECURITY;
+-- ALTER TABLE soal ENABLE ROW LEVEL SECURITY;
+-- ALTER TABLE siswa ENABLE ROW LEVEL SECURITY;
+-- ALTER TABLE riwayat_jawaban ENABLE ROW LEVEL SECURITY;

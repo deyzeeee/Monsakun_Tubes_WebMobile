@@ -1,21 +1,28 @@
-const { store } = require('../data/store');
+const { repository } = require('../data/repository');
 const { AppError } = require('../utils/errors');
-const { registerStudent } = require('./auth.service');
+const { register } = require('./auth.service');
 const { getStudentHistory, getStudentProgress } = require('./attempt.service');
 const { getLeaderboard } = require('./leaderboard.service');
 
-function getDashboardStats() {
-  const students = store.users.filter((u) => u.role === 'student');
-  const teachers = store.users.filter((u) => u.role === 'teacher');
-  const totalAttempts = store.attempts.length;
-  const correctAttempts = store.attempts.filter((a) => a.isCorrect).length;
+async function getDashboardStats() {
+  const [students, teachers, levels, questions, attempts, topStudents] = await Promise.all([
+    repository.listUsers({ role: 'student' }),
+    repository.listUsers({ role: 'teacher' }),
+    repository.listLevels(),
+    repository.listQuestions(),
+    repository.listAttempts(),
+    getLeaderboard({ limit: 5 }),
+  ]);
 
-  const questionsPerLevel = store.levels
+  const totalAttempts = attempts.length;
+  const correctAttempts = attempts.filter((a) => a.isCorrect).length;
+
+  const questionsPerLevel = levels
     .slice()
     .sort((a, b) => a.levelNumber - b.levelNumber)
     .map((lvl) => {
-      const qCount = store.questions.filter((q) => q.levelId === lvl.id).length;
-      const lvlAttempts = store.attempts.filter((a) => a.levelId === lvl.id);
+      const qCount = questions.filter((q) => q.levelId === lvl.id).length;
+      const lvlAttempts = attempts.filter((a) => a.levelId === lvl.id);
       const lvlCorrect = lvlAttempts.filter((a) => a.isCorrect).length;
       return {
         levelId: lvl.id,
@@ -36,32 +43,41 @@ function getDashboardStats() {
   };
 
   return {
+    databaseMode: repository.getMode(),
     summary: {
       totalStudents: students.length,
       totalTeachers: teachers.length,
-      totalLevels: store.levels.length,
-      totalQuestions: store.questions.length,
+      totalLevels: levels.length,
+      totalQuestions: questions.length,
       totalAttempts,
       overallAccuracyPercent:
         totalAttempts > 0 ? Math.round((correctAttempts / totalAttempts) * 100) : 0,
     },
     studentsByGrade,
     questionsPerLevel,
-    topStudents: getLeaderboard({ limit: 5 }),
+    topStudents,
   };
 }
 
-function listStudents({ grade, className } = {}) {
-  let students = store.users.filter((u) => u.role === 'student');
-  if (grade !== undefined && grade !== null && grade !== '') {
-    students = students.filter((s) => s.grade === Number(grade));
-  }
-  if (className) {
-    students = students.filter((s) => s.className.toLowerCase() === String(className).toLowerCase());
-  }
+async function listStudents({ grade, className } = {}) {
+  const [students, questions, allAttempts] = await Promise.all([
+    repository.listUsers({ role: 'student', grade, className }),
+    repository.listQuestions(),
+    repository.listAttempts(),
+  ]);
+
+  const qMap = new Map(questions.map((q) => [q.id, q]));
 
   return students.map((student) => {
-    const progress = getStudentProgress(student.id);
+    const attempts = allAttempts.filter((a) => a.userId === student.id);
+    const totalAttempts = attempts.length;
+    const correctAttempts = attempts.filter((a) => a.isCorrect);
+    const solvedIds = [...new Set(correctAttempts.map((a) => a.questionId))];
+    const totalScore = solvedIds.reduce((sum, qId) => {
+      const q = qMap.get(qId);
+      return sum + (q ? q.points : 0);
+    }, 0);
+
     return {
       id: student.id,
       name: student.name,
@@ -70,19 +86,26 @@ function listStudents({ grade, className } = {}) {
       grade: student.grade,
       className: student.className,
       createdAt: student.createdAt,
-      totalScore: progress.totalScore,
-      solvedQuestionsCount: progress.solvedQuestionsCount,
-      totalAttempts: progress.totalAttempts,
-      accuracyPercent: progress.accuracyPercent,
+      totalScore,
+      solvedQuestionsCount: solvedIds.length,
+      totalAttempts,
+      isLocked: totalAttempts > 0,
+      accuracyPercent:
+        totalAttempts > 0 ? Math.round((correctAttempts.length / totalAttempts) * 100) : 0,
     };
   });
 }
 
-function getStudentDetail(studentId) {
-  const student = store.users.find((u) => u.id === studentId && u.role === 'student');
-  if (!student) {
+async function getStudentDetail(studentId) {
+  const student = await repository.findUserById(studentId);
+  if (!student || student.role !== 'student') {
     throw new AppError(`Siswa dengan id '${studentId}' tidak ditemukan.`, 404);
   }
+
+  const [progress, recentAttempts] = await Promise.all([
+    getStudentProgress(student.id),
+    getStudentHistory(student.id, { limit: 30 }),
+  ]);
 
   return {
     student: {
@@ -94,33 +117,25 @@ function getStudentDetail(studentId) {
       className: student.className,
       createdAt: student.createdAt,
     },
-    progress: getStudentProgress(student.id),
-    recentAttempts: getStudentHistory(student.id, { limit: 30 }),
+    progress,
+    recentAttempts,
   };
 }
 
-function createStudentByTeacher(payload) {
-  const { user } = registerStudent({
+async function createStudentByTeacher(payload) {
+  const { user } = await register({
     ...payload,
+    role: 'student',
     password: payload.password || 'password123',
   });
   return user;
 }
 
-function deleteStudent(studentId) {
-  const index = store.users.findIndex((u) => u.id === studentId && u.role === 'student');
-  if (index === -1) {
+async function deleteStudent(studentId) {
+  const removed = await repository.deleteStudent(studentId);
+  if (!removed) {
     throw new AppError(`Siswa dengan id '${studentId}' tidak ditemukan.`, 404);
   }
-
-  const [removed] = store.users.splice(index, 1);
-  // Bersihkan riwayat pengerjaan siswa terkait
-  for (let i = store.attempts.length - 1; i >= 0; i -= 1) {
-    if (store.attempts[i].userId === studentId) {
-      store.attempts.splice(i, 1);
-    }
-  }
-  store.save();
 
   return {
     id: removed.id,
@@ -129,16 +144,30 @@ function deleteStudent(studentId) {
   };
 }
 
-function getQuestionAnalytics(questionId) {
-  const question = store.questions.find((q) => q.id === questionId);
+async function resetStudentAttempts(studentId, { questionId = null, levelId = null } = {}) {
+  const student = await repository.findUserById(studentId);
+  if (!student || student.role !== 'student') {
+    throw new AppError(`Siswa dengan id '${studentId}' tidak ditemukan.`, 404);
+  }
+
+  const removedCount = await repository.deleteAttemptsByUser(studentId, { questionId, levelId });
+
+  return {
+    studentId: student.id,
+    studentName: student.name,
+    removedAttempts: removedCount,
+  };
+}
+
+async function getQuestionAnalytics(questionId) {
+  const question = await repository.findQuestionById(questionId);
   if (!question) {
     throw new AppError(`Soal dengan id '${questionId}' tidak ditemukan.`, 404);
   }
 
-  const attempts = store.attempts.filter((a) => a.questionId === questionId);
+  const attempts = await repository.listAttempts({ questionId });
   const correctAttempts = attempts.filter((a) => a.isCorrect);
 
-  // Distribusi jawaban benar mana yang paling sering dipakai siswa (multi-answer analytics)
   const answerDistribution = question.validAnswers.map((seq, idx) => ({
     answerIndex: idx,
     sequence: seq,
@@ -157,38 +186,8 @@ function getQuestionAnalytics(questionId) {
   };
 }
 
-function resetStudentAttempts(studentId, { questionId = null, levelId = null } = {}) {
-  const student = store.users.find((u) => u.id === studentId && u.role === 'student');
-  if (!student) {
-    throw new AppError(`Siswa dengan id '${studentId}' tidak ditemukan.`, 404);
-  }
-
-  let removedCount = 0;
-  for (let i = store.attempts.length - 1; i >= 0; i -= 1) {
-    const att = store.attempts[i];
-    if (att.userId !== studentId) continue;
-    if (questionId && att.questionId !== questionId) continue;
-    if (levelId && att.levelId !== levelId) continue;
-    store.attempts.splice(i, 1);
-    removedCount += 1;
-  }
-  store.save();
-
-  return {
-    studentId: student.id,
-    studentName: student.name,
-    removedAttempts: removedCount,
-  };
-}
-
-function resetSeedData() {
-  store.reset();
-  return {
-    users: store.users.length,
-    levels: store.levels.length,
-    questions: store.questions.length,
-    attempts: store.attempts.length,
-  };
+async function resetSeedData() {
+  return repository.resetSeed();
 }
 
 module.exports = {

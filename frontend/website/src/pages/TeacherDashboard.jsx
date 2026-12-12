@@ -1,364 +1,1021 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import NotebookLayout from '../components/NotebookLayout';
+import { useAuth } from '../context/AuthContext';
+import { api } from '../services/api';
+import {
+  getPracticeQuestions,
+  getPracticeStudents,
+  savePracticeQuestions,
+  savePracticeStudents,
+} from '../services/offlineSync';
 
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+const CARD_IDS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
-const initialStudents = [
-  {
-    id: 1,
-    name: "Nadia Putri",
-    className: "4A",
-    score: 500,
-    correct: 5,
-    total: 5,
-    locked: true,
-  },
-  {
-    id: 2,
-    name: "Andi Pratama",
-    className: "4A",
-    score: 400,
-    correct: 4,
-    total: 5,
-    locked: true,
-  },
-];
+const EMPTY_CARDS = {
+  A: '',
+  B: '',
+  C: '',
+  D: '',
+  E: '',
+  F: '',
+};
 
-const initialQuestions = [
-  {
-    id: 1,
-    equation: "6 + 4 = ?",
-    cards: [
-      "Rina punya 6 buku.",
-      "Rina mendapatkan 4 buku lagi.",
-      "Rina sekarang punya 10 buku.",
-      "Rina meminjamkan 4 buku.",
-    ],
-  },
-];
+const DB_BADGE_MAP = {
+  supabase: { label: 'Supabase Cloud', cls: 'border-[#237A45] bg-[#E8F7EE] text-[#237A45]' },
+  json: { label: 'JSON Lokal', cls: 'border-[#1D63B8] bg-[#E6F1FC] text-[#144B8E]' },
+  memory: { label: 'In-Memory', cls: 'border-[#1D63B8] bg-[#E6F1FC] text-[#144B8E]' },
+  latihan: { label: 'Sandbox Latihan', cls: 'border-[#F5B82E] bg-[#FEF3D1] text-[#7A4F00]' },
+};
 
 export default function TeacherDashboard() {
-  const navigate = useNavigate();
+  const { user, token, isGuest, dbMode } = useAuth();
 
-  const [activeTab, setActiveTab] = useState("students");
-  const [students, setStudents] = useState(initialStudents);
-  const [questions, setQuestions] = useState(initialQuestions);
-  const [soundOn, setSoundOn] = useState(true);
+  const [activeTab, setActiveTab] = useState('students');
+  const [loading, setLoading] = useState(true);
+  const [banner, setBanner] = useState({ text: '', isError: false });
 
-  const [equation, setEquation] = useState("");
-  const [card1, setCard1] = useState("");
-  const [card4, setCard4] = useState("");
+  const [summary, setSummary] = useState({
+    totalStudents: 0,
+    totalQuestions: 0,
+    totalAttempts: 0,
+    overallAccuracyPercent: 0,
+  });
+  const [students, setStudents] = useState([]);
+  const [questions, setQuestions] = useState([]);
+  const [serverDbMode, setServerDbMode] = useState(dbMode);
 
-  const totalScore = students.reduce(
-    (sum, student) => sum + student.score,
-    0
-  );
+  // Tab 1: Students filter & add student form
+  const [classFilter, setClassFilter] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [showAddStudent, setShowAddStudent] = useState(false);
+  const [newStudent, setNewStudent] = useState({
+    name: '',
+    username: '',
+    password: 'password123',
+    className: '4A',
+  });
+  const [confirmDeleteStudentId, setConfirmDeleteStudentId] = useState(null);
 
-  const averageScore = students.length
-    ? Math.round(totalScore / students.length)
-    : 0;
+  // Tab 2: Questions filter & add/edit form
+  const [questionLevelFilter, setQuestionLevelFilter] = useState('lvl-1');
+  const [editingQuestionId, setEditingQuestionId] = useState(null);
+  const [qForm, setQForm] = useState({
+    levelId: 'lvl-1',
+    instruction: '',
+    explanation: '',
+    cards: { ...EMPTY_CARDS },
+    validAnswers: [['A', 'B', 'C']],
+  });
 
-  function resetStudent(id) {
-    setStudents((previous) =>
-      previous.map((student) =>
-        student.id === id
-          ? { ...student, locked: false, score: 0, correct: 0 }
-          : student
-      )
-    );
-  }
+  // Tab 3: Question analytics
+  const [selectedStatQId, setSelectedStatQId] = useState('');
+  const [questionStats, setQuestionStats] = useState(null);
+  const [loadingStats, setLoadingStats] = useState(false);
 
-  function resetAllStudents() {
-    const confirmed = window.confirm(
-      "Yakin ingin mereset akses semua siswa?"
-    );
+  const showNotice = useCallback((text, isError = false) => {
+    setBanner({ text, isError });
+  }, []);
 
-    if (!confirmed) return;
+  const loadAllData = useCallback(async () => {
+    setLoading(true);
+    if (isGuest) {
+      const sList = getPracticeStudents();
+      const qList = getPracticeQuestions();
+      const totalAttempts = sList.reduce((s, st) => s + (st.totalAttempts || 0), 0);
+      const avgAcc = sList.length
+        ? Math.round(sList.reduce((s, st) => s + (st.accuracyPercent || 0), 0) / sList.length)
+        : 0;
 
-    setStudents((previous) =>
-      previous.map((student) => ({
-        ...student,
-        locked: false,
-        score: 0,
-        correct: 0,
-      }))
-    );
-  }
-
-  function addQuestion(event) {
-    event.preventDefault();
-
-    if (!equation.trim() || !card1.trim() || !card4.trim()) {
-      alert("Isi semua kolom soal terlebih dahulu.");
+      setServerDbMode('latihan');
+      setStudents(sList);
+      setQuestions(qList);
+      setSummary({
+        totalStudents: sList.length,
+        totalQuestions: qList.length,
+        totalAttempts,
+        overallAccuracyPercent: avgAcc,
+      });
+      if (qList.length > 0 && !selectedStatQId) setSelectedStatQId(qList[0].id);
+      setLoading(false);
       return;
     }
 
-    const newQuestion = {
-      id: Date.now(),
-      equation: equation.trim(),
-      cards: [
-        card1.trim(),
-        "Tambahkan kartu langkah kedua.",
-        "Tambahkan kartu jawaban akhir.",
-        card4.trim(),
-      ],
+    try {
+      const [dashRes, studentsRes, questionsRes] = await Promise.all([
+        api.getAdminDashboard(token),
+        api.getAdminStudents(token, { grade: 4 }),
+        api.getQuestions(token, { grade: 4 }),
+      ]);
+      const dash = dashRes.data || {};
+      const stList = studentsRes.data?.students || [];
+      const qList = questionsRes.data?.questions || [];
+
+      setServerDbMode(dash.databaseMode || dbMode);
+      setSummary(
+        dash.summary || {
+          totalStudents: stList.length,
+          totalQuestions: qList.length,
+          totalAttempts: 0,
+          overallAccuracyPercent: 0,
+        }
+      );
+      setStudents(stList);
+      setQuestions(qList);
+      if (qList.length > 0 && !selectedStatQId) setSelectedStatQId(qList[0].id);
+    } catch (err) {
+      showNotice(err.message || 'Gagal memuat data dashboard guru.', true);
+    } finally {
+      setLoading(false);
+    }
+  }, [isGuest, token, dbMode, selectedStatQId, showNotice]);
+
+  useEffect(() => {
+    loadAllData();
+  }, [loadAllData]);
+
+  // Muat analitik saat tab analitik dibuka atau soal dipilih
+  useEffect(() => {
+    if (activeTab !== 'analytics' || !selectedStatQId) return;
+    let active = true;
+
+    async function fetchStats() {
+      if (isGuest) {
+        const q = questions.find((item) => item.id === selectedStatQId);
+        if (!q) return;
+        setQuestionStats({
+          questionId: q.id,
+          targetEquation: q.targetEquation || q.instruction,
+          totalAttempts: 5,
+          correctAttempts: 4,
+          accuracyPercent: 80,
+          answerDistribution: (q.validAnswers || []).map((seq, idx) => ({
+            answerIndex: idx,
+            sequence: seq,
+            timesChosen: idx === 0 ? 3 : 1,
+          })),
+        });
+        return;
+      }
+
+      setLoadingStats(true);
+      try {
+        const res = await api.getQuestionStats(token, selectedStatQId);
+        if (active) setQuestionStats(res.data);
+      } catch {
+        if (active) setQuestionStats(null);
+      } finally {
+        if (active) setLoadingStats(false);
+      }
+    }
+
+    fetchStats();
+    return () => {
+      active = false;
     };
+  }, [activeTab, selectedStatQId, isGuest, token, questions]);
 
-    setQuestions((previous) => [...previous, newQuestion]);
+  const filteredStudents = useMemo(() => {
+    return students
+      .filter((s) => {
+        if (classFilter && String(s.className).toUpperCase() !== classFilter) return false;
+        if (searchTerm.trim()) {
+          const term = searchTerm.trim().toLowerCase();
+          return (
+            String(s.name || '').toLowerCase().includes(term) ||
+            String(s.username || '').toLowerCase().includes(term)
+          );
+        }
+        return true;
+      })
+      .slice()
+      .sort((a, b) => (b.totalScore || 0) - (a.totalScore || 0));
+  }, [students, classFilter, searchTerm]);
 
-    setEquation("");
-    setCard1("");
-    setCard4("");
+  const filteredQuestions = useMemo(() => {
+    if (!questionLevelFilter) return questions;
+    return questions.filter((q) => q.levelId === questionLevelFilter);
+  }, [questions, questionLevelFilter]);
 
-    alert("Soal berhasil ditambahkan!");
+  async function handleAddStudent(e) {
+    e.preventDefault();
+    if (!newStudent.name.trim() || !newStudent.username.trim()) {
+      showNotice('Nama lengkap dan username siswa wajib diisi.', true);
+      return;
+    }
+
+    if (isGuest) {
+      const created = {
+        id: `sandbox-${Date.now()}`,
+        name: newStudent.name.trim(),
+        username: newStudent.username.trim().toLowerCase(),
+        className: newStudent.className,
+        totalScore: 0,
+        solvedQuestionsCount: 0,
+        totalAttempts: 0,
+        accuracyPercent: 0,
+        isLocked: false,
+      };
+      const updated = [...students, created];
+      savePracticeStudents(updated);
+      setStudents(updated);
+      setNewStudent({ name: '', username: '', password: 'password123', className: '4A' });
+      setShowAddStudent(false);
+      showNotice(`Siswa ${created.name} ditambahkan ke mode latihan.`);
+      return;
+    }
+
+    try {
+      await api.createAdminStudent(token, {
+        name: newStudent.name.trim(),
+        username: newStudent.username.trim().toLowerCase(),
+        password: newStudent.password || 'password123',
+        grade: 4,
+        className: newStudent.className,
+      });
+      setNewStudent({ name: '', username: '', password: 'password123', className: '4A' });
+      setShowAddStudent(false);
+      showNotice('Akun siswa baru berhasil ditambahkan ke database.');
+      await loadAllData();
+    } catch (err) {
+      showNotice(err.message || 'Gagal menambah siswa.', true);
+    }
   }
 
+  async function handleResetStudent(student) {
+    if (isGuest) {
+      const updated = students.map((s) =>
+        s.id === student.id
+          ? { ...s, isLocked: false, totalScore: 0, solvedQuestionsCount: 0, totalAttempts: 0 }
+          : s
+      );
+      savePracticeStudents(updated);
+      setStudents(updated);
+      showNotice(`Akses 1× untuk ${student.name} berhasil di-reset (mode latihan).`);
+      return;
+    }
+
+    try {
+      await api.resetStudentAttempts(token, student.id);
+      showNotice(`Akses pengerjaan 1× untuk ${student.name} berhasil di-reset.`);
+      await loadAllData();
+    } catch (err) {
+      showNotice(err.message || 'Gagal mereset akses siswa.', true);
+    }
+  }
+
+  async function handleDeleteStudent(studentId) {
+    if (isGuest) {
+      const updated = students.filter((s) => s.id !== studentId);
+      savePracticeStudents(updated);
+      setStudents(updated);
+      setConfirmDeleteStudentId(null);
+      showNotice('Data siswa dihapus dari mode latihan.');
+      return;
+    }
+
+    try {
+      await api.deleteAdminStudent(token, studentId);
+      setConfirmDeleteStudentId(null);
+      showNotice('Akun siswa dan riwayatnya berhasil dihapus.');
+      await loadAllData();
+    } catch (err) {
+      showNotice(err.message || 'Gagal menghapus siswa.', true);
+    }
+  }
+
+  function handleExportCsv() {
+    const header = ['Peringkat', 'Nama Siswa', 'Username', 'Kelas', 'Skor', 'Benar', 'Dikerjakan', 'Akurasi (%)'];
+    const rows = filteredStudents.map((st, idx) => [
+      idx + 1,
+      `"${String(st.name || '').replace(/"/g, '""')}"`,
+      st.username || '',
+      st.className || '4A',
+      st.totalScore || 0,
+      st.solvedQuestionsCount || 0,
+      st.totalAttempts || 0,
+      st.accuracyPercent || 0,
+    ]);
+    const csv = [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'rekap-nilai-monsakun.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+    showNotice('File rekap-nilai-monsakun.csv berhasil diunduh.');
+  }
+
+  function startEditQuestion(q) {
+    const cardMap = { ...EMPTY_CARDS };
+    (q.cards || []).forEach((c) => {
+      cardMap[c.id] = c.text || '';
+    });
+    setEditingQuestionId(q.id);
+    setQForm({
+      levelId: q.levelId || 'lvl-1',
+      instruction: q.instruction || q.targetEquation || '',
+      explanation: q.explanation || '',
+      cards: cardMap,
+      validAnswers:
+        Array.isArray(q.validAnswers) && q.validAnswers.length > 0
+          ? q.validAnswers.map((seq) => [...seq])
+          : [['A', 'B', 'C']],
+    });
+    showNotice(`Sedang mengedit soal: ${q.targetEquation || q.instruction}`);
+  }
+
+  function resetQuestionForm() {
+    setEditingQuestionId(null);
+    setQForm({
+      levelId: questionLevelFilter || 'lvl-1',
+      instruction: '',
+      explanation: '',
+      cards: { ...EMPTY_CARDS },
+      validAnswers: [['A', 'B', 'C']],
+    });
+  }
+
+  function updateAnswerKeyCell(keyIndex, stepIndex, cardId) {
+    setQForm((prev) => {
+      const nextKeys = prev.validAnswers.map((seq, idx) =>
+        idx === keyIndex ? seq.map((val, sIdx) => (sIdx === stepIndex ? cardId : val)) : seq
+      );
+      return { ...prev, validAnswers: nextKeys };
+    });
+  }
+
+  function addAlternativeKey() {
+    setQForm((prev) => ({
+      ...prev,
+      validAnswers: [...prev.validAnswers, ['B', 'A', 'C']],
+    }));
+  }
+
+  function removeAlternativeKey(keyIndex) {
+    setQForm((prev) => ({
+      ...prev,
+      validAnswers: prev.validAnswers.filter((_, idx) => idx !== keyIndex),
+    }));
+  }
+
+  async function handleSaveQuestion(e) {
+    e.preventDefault();
+    if (!qForm.instruction.trim()) {
+      showNotice('Pertanyaan / persamaan target wajib diisi.', true);
+      return;
+    }
+
+    const missingCard = CARD_IDS.find((cid) => !qForm.cards[cid].trim());
+    if (missingCard) {
+      showNotice(`Kartu ${missingCard} wajib diisi.`, true);
+      return;
+    }
+
+    for (let i = 0; i < qForm.validAnswers.length; i += 1) {
+      const seq = qForm.validAnswers[i];
+      if (new Set(seq).size !== 3) {
+        showNotice(`Kunci jawaban #${i + 1} tidak boleh memakai huruf kartu yang sama dua kali.`, true);
+        return;
+      }
+    }
+
+    const cardsPayload = CARD_IDS.map((cid) => ({
+      id: cid,
+      text: qForm.cards[cid].trim(),
+    }));
+    const payload = {
+      levelId: qForm.levelId,
+      instruction: qForm.instruction.trim(),
+      targetEquation: qForm.instruction.trim(),
+      explanation: qForm.explanation.trim(),
+      cards: cardsPayload,
+      validAnswers: qForm.validAnswers,
+      requiredCards: 3,
+      points: qForm.levelId === 'lvl-3' ? 200 : qForm.levelId === 'lvl-2' ? 150 : 100,
+    };
+
+    if (isGuest) {
+      let nextList;
+      if (editingQuestionId) {
+        nextList = questions.map((q) =>
+          q.id === editingQuestionId
+            ? { ...q, ...payload, totalValidAnswers: payload.validAnswers.length }
+            : q
+        );
+        showNotice('Soal berhasil diperbarui (mode latihan).');
+      } else {
+        const created = {
+          id: `sandbox-q-${Date.now()}`,
+          order: questions.filter((q) => q.levelId === payload.levelId).length + 1,
+          grade: 4,
+          ...payload,
+          totalValidAnswers: payload.validAnswers.length,
+        };
+        nextList = [...questions, created];
+        showNotice('Soal baru berhasil ditambahkan (mode latihan).');
+      }
+      savePracticeQuestions(nextList);
+      setQuestions(nextList);
+      resetQuestionForm();
+      return;
+    }
+
+    try {
+      if (editingQuestionId) {
+        await api.updateQuestion(token, editingQuestionId, payload);
+        showNotice('Soal berhasil diperbarui di database.');
+      } else {
+        await api.createQuestion(token, payload);
+        showNotice('Soal baru berhasil disimpan ke database.');
+      }
+      resetQuestionForm();
+      await loadAllData();
+    } catch (err) {
+      showNotice(err.message || 'Gagal menyimpan soal.', true);
+    }
+  }
+
+  async function handleDeleteQuestion(questionId) {
+    if (isGuest) {
+      const next = questions.filter((q) => q.id !== questionId);
+      savePracticeQuestions(next);
+      setQuestions(next);
+      showNotice('Soal dihapus (mode latihan).');
+      return;
+    }
+
+    try {
+      await api.deleteQuestion(token, questionId);
+      showNotice('Soal berhasil dihapus dari database.');
+      await loadAllData();
+    } catch (err) {
+      showNotice(err.message || 'Gagal menghapus soal.', true);
+    }
+  }
+
+  const dbBadge = DB_BADGE_MAP[serverDbMode] || DB_BADGE_MAP.json;
+
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#FAF5EA] px-4 py-6 sm:px-6">
-      {/* Dekorasi */}
-      <div
-        className="pointer-events-none absolute left-5 top-0 h-full border-l border-dashed border-red-300 opacity-60"
-        aria-hidden="true"
-      />
-
-      <div
-        className="pointer-events-none absolute inset-0 opacity-20"
-        style={{
-          backgroundImage:
-            "repeating-linear-gradient(to bottom, transparent 0px, transparent 27px, #1D63B8 28px)",
-        }}
-        aria-hidden="true"
-      />
-
-      <div className="relative mx-auto flex w-full max-w-[1120px] flex-col gap-6">
-        {/* Header */}
-        <header className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-[38px] w-[38px] items-center justify-center rounded-xl border-2 border-[#24201C] bg-[#F5B82E] text-xl font-bold text-[#1D63B8]">
-              M
-            </div>
-
-            <p className="font-fredoka text-2xl font-bold tracking-tight text-[#1D63B8] sm:text-[26px]">
-              monsakun.
+    <NotebookLayout>
+      <section className="mx-auto flex w-full max-w-[960px] flex-col gap-5">
+        {/* Header Dashboard */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="font-fredoka text-3xl font-bold text-[#24201C] sm:text-[34px]">
+              Dashboard Guru
+            </h1>
+            <p className="mt-1 font-nunito text-sm font-bold text-[#595147]">
+              Masuk sebagai {user?.name || 'Guru'}
             </p>
           </div>
-
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => setSoundOn(!soundOn)}
-              className="rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3 py-2.5 font-nunito text-sm font-extrabold text-[#24201C] shadow-[0_3px_0_0_#DDD0B8]"
-            >
-              {soundOn ? "🔊 Suara" : "🔇 Suara"}
-            </button>
-
-            <button
-              onClick={() => navigate("/")}
-              className="rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-4 py-2.5 font-nunito text-sm font-extrabold text-[#24201C] shadow-[0_3px_0_0_#DDD0B8]"
-            >
-              Keluar
-            </button>
-          </div>
-        </header>
-
-        <main className="mx-auto flex w-full max-w-[940px] flex-col gap-5">
-          {/* Judul */}
-          <section className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h1 className="font-fredoka text-3xl font-bold text-[#24201C] sm:text-[34px]">
-                Dashboard Guru
-              </h1>
-
-              <p className="mt-1 font-nunito text-sm font-bold text-[#595147]">
-                Masuk sebagai Ibu Siti Rahma (contoh data awal)
-              </p>
-            </div>
-
-            <span className="rounded-lg border border-[#1D63B8] bg-[#E6F1FC] px-3 py-1.5 font-nunito text-[13px] font-extrabold text-[#144B8E]">
-              Admin
+            <span className={`rounded-lg border px-3 py-1.5 font-nunito text-xs font-extrabold ${dbBadge.cls}`}>
+              {dbBadge.label}
             </span>
-          </section>
+          </div>
+        </div>
 
-          {/* Statistik */}
-          <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {[
-              { label: "Total Siswa", value: students.length },
-              { label: "Total Soal", value: questions.length },
-              { label: "Rata-rata Skor", value: averageScore },
-            ].map((item) => (
-              <div
-                key={item.label}
-                className="rounded-[20px] border-2 border-[#DDD0B8] bg-[#FFFDF8] px-[22px] py-[18px] shadow-[0_5px_0_0_#DDD0B8]"
-              >
-                <p className="font-nunito text-[13px] font-extrabold text-[#595147]">
-                  {item.label}
-                </p>
+        {isGuest && (
+          <div className="rounded-[14px] border-2 border-[#F5B82E] bg-[#FEF3D1] px-4 py-3 font-nunito text-xs font-extrabold text-[#7A4F00]">
+            Kamu sedang berada di Mode Latihan Guru. Perubahan data hanya tersimpan sementara di browser dan tidak mengubah database asli.
+          </div>
+        )}
 
-                <p className="font-fredoka text-[32px] font-bold text-[#1D63B8]">
-                  {item.value}
-                </p>
-              </div>
-            ))}
-          </section>
-
-          {/* Tab navigasi */}
-          <div className="grid w-full max-w-[440px] grid-cols-2 gap-1.5 rounded-[14px] border-2 border-[#DDD0B8] bg-[#F2E9D8] p-1">
+        {banner.text && (
+          <div
+            role="status"
+            className={`flex items-center justify-between gap-3 rounded-[14px] border-2 px-4 py-3 font-nunito text-sm font-extrabold ${
+              banner.isError
+                ? 'border-[#C23B2B] bg-[#FDECEC] text-[#B42318]'
+                : 'border-[#237A45] bg-[#E8F7EE] text-[#237A45]'
+            }`}
+          >
+            <span>{banner.text}</span>
             <button
-              onClick={() => setActiveTab("students")}
-              className={`rounded-[10px] px-3 py-2.5 font-nunito text-sm font-extrabold ${
-                activeTab === "students"
-                  ? "border-2 border-[#7A6E5D] bg-[#FFFDF8] text-[#144B8E]"
-                  : "text-[#595147]"
-              }`}
+              type="button"
+              onClick={() => setBanner({ text: '', isError: false })}
+              className="cursor-pointer text-xs underline"
             >
-              Data Siswa & Ranking
-            </button>
-
-            <button
-              onClick={() => setActiveTab("questions")}
-              className={`rounded-[10px] px-3 py-2.5 font-nunito text-sm font-extrabold ${
-                activeTab === "questions"
-                  ? "border-2 border-[#7A6E5D] bg-[#FFFDF8] text-[#144B8E]"
-                  : "text-[#595147]"
-              }`}
-            >
-              Kelola Soal
+              Tutup
             </button>
           </div>
+        )}
 
-          {/* TAB SISWA */}
-          {activeTab === "students" && (
-            <section className="flex flex-col gap-3.5 rounded-[20px] border-2 border-[#DDD0B8] bg-[#FFFDF8] p-5 shadow-[0_5px_0_0_#DDD0B8] sm:p-[26px]">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="font-fredoka text-xl font-bold text-[#24201C]">
-                  Hasil & Peringkat Siswa
-                </h2>
+        {/* Statistik Ringkas */}
+        <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {[
+            { label: 'Total Siswa', value: summary.totalStudents },
+            { label: 'Total Soal', value: summary.totalQuestions },
+            { label: 'Total Pengerjaan', value: summary.totalAttempts },
+            { label: 'Rata-rata Akurasi', value: `${summary.overallAccuracyPercent}%` },
+          ].map((item) => (
+            <div
+              key={item.label}
+              className="rounded-[20px] border-2 border-[#DDD0B8] bg-[#FFFDF8] px-5 py-4 shadow-[0_5px_0_0_#DDD0B8]"
+            >
+              <p className="font-nunito text-xs font-extrabold text-[#595147]">{item.label}</p>
+              <p className="mt-1 font-fredoka text-[30px] font-bold text-[#1D63B8]">{item.value}</p>
+            </div>
+          ))}
+        </section>
 
-                <button
-                  onClick={resetAllStudents}
-                  className="rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-4 py-2.5 font-nunito text-sm font-extrabold text-[#24201C] shadow-[0_3px_0_0_#DDD0B8]"
-                >
-                  Reset Semua Akses
-                </button>
-              </div>
+        {/* Tab Navigasi */}
+        <div className="grid w-full max-w-[600px] grid-cols-3 gap-1.5 rounded-[14px] border-2 border-[#DDD0B8] bg-[#F2E9D8] p-1">
+          {[
+            { id: 'students', label: 'Data Siswa & Ranking' },
+            { id: 'questions', label: 'Kelola Soal' },
+            { id: 'analytics', label: 'Analitik Soal' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`cursor-pointer rounded-[10px] px-3 py-2.5 font-nunito text-xs font-extrabold sm:text-sm ${
+                activeTab === tab.id
+                  ? 'border-2 border-[#7A6E5D] bg-[#FFFDF8] text-[#144B8E] shadow-[0_2px_0_0_#DDD0B8]'
+                  : 'text-[#595147]'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
 
-              {students.length === 0 ? (
-                <p className="rounded-xl bg-[#F2E9D8] p-4 font-nunito text-sm text-[#595147]">
-                  Belum ada data siswa.
-                </p>
-              ) : (
-                students
-                  .slice()
-                  .sort((a, b) => b.score - a.score)
-                  .map((student, index) => (
-                    <div
-                      key={student.id}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border-2 border-[#DDD0B8] bg-[#F2E9D8] px-4 py-3.5"
-                    >
-                      <div>
-                        <p className="font-nunito text-[15px] font-extrabold text-[#24201C]">
-                          #{index + 1} {student.name} ({student.className})
-                        </p>
-
-                        <p className="mt-1 font-nunito text-[13px] font-bold text-[#595147]">
-                          Skor: {student.score} poin · Benar:{" "}
-                          {student.correct}/{student.total} · Status:{" "}
-                          {student.locked ? "Terkunci (1x)" : "Dapat mengerjakan"}
-                        </p>
-                      </div>
-
-                      <button
-                        onClick={() => resetStudent(student.id)}
-                        disabled={!student.locked}
-                        className="rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-4 py-2.5 font-nunito text-sm font-extrabold text-[#24201C] shadow-[0_3px_0_0_#DDD0B8] disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        Reset 1x
-                      </button>
-                    </div>
-                  ))
-              )}
-            </section>
-          )}
-
-          {/* TAB KELOLA SOAL */}
-          {activeTab === "questions" && (
-            <>
+        {loading ? (
+          <div className="rounded-[20px] border-2 border-[#DDD0B8] bg-[#FFFDF8] p-8 text-center shadow-[0_5px_0_0_#DDD0B8]">
+            <p className="font-fredoka text-lg font-bold text-[#1D63B8]">Memuat data...</p>
+          </div>
+        ) : (
+          <>
+            {/* TAB 1: DATA SISWA & RANKING */}
+            {activeTab === 'students' && (
               <section className="flex flex-col gap-4 rounded-[20px] border-2 border-[#DDD0B8] bg-[#FFFDF8] p-5 shadow-[0_5px_0_0_#DDD0B8] sm:p-[26px]">
-                <h2 className="font-fredoka text-xl font-bold text-[#24201C]">
-                  Daftar Soal
-                </h2>
-
-                {questions.map((question, index) => (
-                  <div
-                    key={question.id}
-                    className="rounded-[14px] border-2 border-[#DDD0B8] bg-[#F2E9D8] p-4"
-                  >
-                    <p className="font-nunito font-extrabold text-[#144B8E]">
-                      Soal {index + 1}: {question.equation}
-                    </p>
-
-                    <ul className="mt-2 list-inside list-disc space-y-1 font-nunito text-sm text-[#595147]">
-                      {question.cards.map((card, cardIndex) => (
-                        <li key={cardIndex}>{card}</li>
-                      ))}
-                    </ul>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="font-fredoka text-xl font-bold text-[#24201C]">
+                    Hasil &amp; Peringkat Siswa
+                  </h2>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowAddStudent((v) => !v)}
+                      className="cursor-pointer rounded-xl border-2 border-[#12417A] bg-[#1D63B8] px-3.5 py-2 font-nunito text-xs font-extrabold text-white"
+                    >
+                      {showAddStudent ? 'Tutup Form' : '+ Tambah Siswa'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleExportCsv}
+                      className="cursor-pointer rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3.5 py-2 font-nunito text-xs font-extrabold text-[#24201C] shadow-[0_2px_0_0_#DDD0B8]"
+                    >
+                      Unduh CSV
+                    </button>
                   </div>
-                ))}
-              </section>
-
-              <form
-                onSubmit={addQuestion}
-                className="flex flex-col gap-4 rounded-[20px] border-2 border-[#DDD0B8] bg-[#FFFDF8] p-5 shadow-[0_5px_0_0_#DDD0B8] sm:p-[26px]"
-              >
-                <h2 className="font-fredoka text-xl font-bold text-[#144B8E]">
-                  Tambah Soal Baru
-                </h2>
-
-                <label className="flex flex-col gap-1.5 font-nunito text-sm font-extrabold text-[#24201C]">
-                  Soal / Persamaan Target
-                  <input
-                    value={equation}
-                    onChange={(event) => setEquation(event.target.value)}
-                    placeholder="Contoh: 6 + 4 = ?"
-                    className="rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3.5 py-3 font-semibold outline-none focus:border-[#1D63B8]"
-                  />
-                </label>
-
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <label className="flex flex-col gap-1.5 font-nunito text-sm font-extrabold text-[#24201C]">
-                    Kartu 1 (Langkah 1)
-                    <input
-                      value={card1}
-                      onChange={(event) => setCard1(event.target.value)}
-                      placeholder="Rina punya 6 buku."
-                      className="rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3.5 py-3 font-semibold outline-none focus:border-[#1D63B8]"
-                    />
-                  </label>
-
-                  <label className="flex flex-col gap-1.5 font-nunito text-sm font-extrabold text-[#24201C]">
-                    Kartu 4 (Pengecoh)
-                    <input
-                      value={card4}
-                      onChange={(event) => setCard4(event.target.value)}
-                      placeholder="Rina meminjamkan 4 buku."
-                      className="rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3.5 py-3 font-semibold outline-none focus:border-[#1D63B8]"
-                    />
-                  </label>
                 </div>
 
-                <button
-                  type="submit"
-                  className="w-fit rounded-xl border-2 border-[#12417A] bg-gradient-to-r from-[#1D63B8] to-[#4D90D4] px-5 py-3 font-nunito text-[15px] font-extrabold text-white shadow-[0_4px_0_0_#12417A]"
-                >
-                  Simpan Soal Baru
-                </button>
-              </form>
-            </>
-          )}
-        </main>
+                {/* Form Tambah Siswa */}
+                {showAddStudent && (
+                  <form
+                    onSubmit={handleAddStudent}
+                    className="grid grid-cols-1 gap-3 rounded-[16px] border-2 border-[#1D63B8] bg-[#E6F1FC] p-4 sm:grid-cols-4"
+                  >
+                    <input
+                      type="text"
+                      placeholder="Nama siswa"
+                      value={newStudent.name}
+                      onChange={(e) => setNewStudent((p) => ({ ...p, name: e.target.value }))}
+                      className="rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3 py-2 font-nunito text-sm font-semibold"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Username (mis. budi4a)"
+                      value={newStudent.username}
+                      onChange={(e) => setNewStudent((p) => ({ ...p, username: e.target.value }))}
+                      className="rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3 py-2 font-nunito text-sm font-semibold"
+                    />
+                    <select
+                      value={newStudent.className}
+                      onChange={(e) => setNewStudent((p) => ({ ...p, className: e.target.value }))}
+                      className="rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3 py-2 font-nunito text-sm font-bold"
+                    >
+                      <option value="4A">Kelas 4A</option>
+                      <option value="4B">Kelas 4B</option>
+                      <option value="4C">Kelas 4C</option>
+                    </select>
+                    <button
+                      type="submit"
+                      className="cursor-pointer rounded-xl border-2 border-[#12417A] bg-[#1D63B8] px-4 py-2 font-nunito text-sm font-extrabold text-white"
+                    >
+                      Simpan Siswa
+                    </button>
+                  </form>
+                )}
 
-        <footer className="pt-3 text-center font-nunito text-[13px] font-bold text-[#595147]">
-          Monsakun • Latihan Soal Cerita Matematika SD
-        </footer>
-      </div>
-    </div>
+                {/* Filter & Search */}
+                <div className="flex flex-wrap gap-2.5">
+                  <input
+                    type="search"
+                    placeholder="Cari nama atau username..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="min-w-[200px] flex-1 rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3.5 py-2 font-nunito text-sm font-semibold"
+                  />
+                  <select
+                    value={classFilter}
+                    onChange={(e) => setClassFilter(e.target.value)}
+                    className="rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3 py-2 font-nunito text-sm font-extrabold"
+                  >
+                    <option value="">Semua Kelas</option>
+                    <option value="4A">Kelas 4A</option>
+                    <option value="4B">Kelas 4B</option>
+                    <option value="4C">Kelas 4C</option>
+                  </select>
+                </div>
+
+                {filteredStudents.length === 0 ? (
+                  <p className="rounded-xl bg-[#F2E9D8] p-4 text-center font-nunito text-sm font-bold text-[#595147]">
+                    Tidak ada data siswa yang cocok.
+                  </p>
+                ) : (
+                  <div className="flex flex-col gap-2.5">
+                    {filteredStudents.map((st, idx) => (
+                      <div
+                        key={st.id}
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border-2 border-[#DDD0B8] bg-[#F2E9D8] px-4 py-3.5"
+                      >
+                        <div>
+                          <p className="font-nunito text-[15px] font-extrabold text-[#24201C]">
+                            #{idx + 1} {st.name} ({st.className}){' '}
+                            <span className="text-xs font-bold text-[#595147]">@{st.username}</span>
+                          </p>
+                          <p className="mt-1 font-nunito text-xs font-bold text-[#595147]">
+                            Skor: {st.totalScore || 0} poin · Benar: {st.solvedQuestionsCount || 0}/
+                            {st.totalAttempts || 0} ({st.accuracyPercent || 0}%) · Status:{' '}
+                            {st.isLocked || st.totalAttempts > 0 ? 'Terkunci (1×)' : 'Belum Mengerjakan'}
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={!st.isLocked && !(st.totalAttempts > 0)}
+                            onClick={() => handleResetStudent(st)}
+                            className="cursor-pointer rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3.5 py-2 font-nunito text-xs font-extrabold text-[#24201C] shadow-[0_2px_0_0_#DDD0B8] disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            Reset 1×
+                          </button>
+
+                          {confirmDeleteStudentId === st.id ? (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteStudent(st.id)}
+                                className="cursor-pointer rounded-xl border-2 border-[#C23B2B] bg-[#C23B2B] px-3 py-2 font-nunito text-xs font-extrabold text-white"
+                              >
+                                Ya, Hapus
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteStudentId(null)}
+                                className="cursor-pointer rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3 py-2 font-nunito text-xs font-extrabold"
+                              >
+                                Batal
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteStudentId(st.id)}
+                              className="cursor-pointer rounded-xl border-2 border-[#C23B2B] bg-[#FDECEC] px-3 py-2 font-nunito text-xs font-extrabold text-[#B42318]"
+                            >
+                              Hapus
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+
+            {/* TAB 2: KELOLA SOAL */}
+            {activeTab === 'questions' && (
+              <div className="flex flex-col gap-5">
+                <section className="flex flex-col gap-4 rounded-[20px] border-2 border-[#DDD0B8] bg-[#FFFDF8] p-5 shadow-[0_5px_0_0_#DDD0B8] sm:p-[26px]">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 className="font-fredoka text-xl font-bold text-[#24201C]">
+                      Bank Soal Monsakun ({filteredQuestions.length} soal)
+                    </h2>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        { id: 'lvl-1', label: 'Level 1 (Mudah)' },
+                        { id: 'lvl-2', label: 'Level 2 (Sedang)' },
+                        { id: 'lvl-3', label: 'Level 3 (Sulit)' },
+                        { id: '', label: 'Semua' },
+                      ].map((lvl) => (
+                        <button
+                          key={lvl.id || 'all'}
+                          type="button"
+                          onClick={() => setQuestionLevelFilter(lvl.id)}
+                          className={`cursor-pointer rounded-xl border-2 px-3 py-1.5 font-nunito text-xs font-extrabold ${
+                            questionLevelFilter === lvl.id
+                              ? 'border-[#12417A] bg-[#1D63B8] text-white'
+                              : 'border-[#DDD0B8] bg-[#F2E9D8] text-[#595147]'
+                          }`}
+                        >
+                          {lvl.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-3">
+                    {filteredQuestions.map((q, idx) => (
+                      <div
+                        key={q.id}
+                        className="rounded-[14px] border-2 border-[#DDD0B8] bg-[#F2E9D8] p-4"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="min-w-0 flex-1">
+                            <p className="font-nunito text-sm font-extrabold text-[#144B8E]">
+                              #{idx + 1} ({q.levelId.toUpperCase()} · {q.points} poin) —{' '}
+                              {q.instruction || q.targetEquation}
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 gap-2">
+                            <button
+                              type="button"
+                              onClick={() => startEditQuestion(q)}
+                              className="cursor-pointer rounded-lg border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3 py-1.5 font-nunito text-xs font-extrabold"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteQuestion(q.id)}
+                              className="cursor-pointer rounded-lg border-2 border-[#C23B2B] bg-[#FDECEC] px-3 py-1.5 font-nunito text-xs font-extrabold text-[#B42318]"
+                            >
+                              Hapus
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="mt-2.5 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                          {(q.cards || []).map((c) => (
+                            <p
+                              key={c.id}
+                              className="rounded-lg bg-[#FFFDF8] px-2.5 py-1.5 font-nunito text-xs font-bold text-[#24201C]"
+                            >
+                              <span className="text-[#1D63B8]">{c.id}.</span> {c.text}
+                            </p>
+                          ))}
+                        </div>
+
+                        <div className="mt-2.5 flex flex-wrap gap-2">
+                          {(q.validAnswers || []).map((seq, kIdx) => (
+                            <span
+                              key={kIdx}
+                              className="rounded-lg border border-[#237A45] bg-[#E8F7EE] px-2.5 py-1 font-nunito text-xs font-extrabold text-[#237A45]"
+                            >
+                              Kunci {kIdx + 1}: {seq.join(' → ')}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                {/* Form Tambah / Edit Soal Lengkap (6 Kartu + Multi-Kunci) */}
+                <form
+                  onSubmit={handleSaveQuestion}
+                  className="flex flex-col gap-4 rounded-[20px] border-2 border-[#DDD0B8] bg-[#FFFDF8] p-5 shadow-[0_5px_0_0_#DDD0B8] sm:p-[26px]"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="font-fredoka text-xl font-bold text-[#144B8E]">
+                      {editingQuestionId ? 'Edit Soal Monsakun' : 'Tambah Soal Baru'}
+                    </h2>
+                    {editingQuestionId && (
+                      <button
+                        type="button"
+                        onClick={resetQuestionForm}
+                        className="cursor-pointer rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3 py-1.5 font-nunito text-xs font-extrabold"
+                      >
+                        Batal Edit
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+                    <label className="flex flex-col gap-1 font-nunito text-sm font-extrabold text-[#24201C]">
+                      Level
+                      <select
+                        value={qForm.levelId}
+                        onChange={(e) => setQForm((p) => ({ ...p, levelId: e.target.value }))}
+                        className="rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3 py-2.5 font-bold"
+                      >
+                        <option value="lvl-1">Level 1 (Mudah · 100 poin)</option>
+                        <option value="lvl-2">Level 2 (Sedang · 150 poin)</option>
+                        <option value="lvl-3">Level 3 (Sulit · 200 poin)</option>
+                      </select>
+                    </label>
+
+                    <label className="flex flex-col gap-1 font-nunito text-sm font-extrabold text-[#24201C] sm:col-span-3">
+                      Pertanyaan / Persamaan Target
+                      <input
+                        type="text"
+                        value={qForm.instruction}
+                        onChange={(e) => setQForm((p) => ({ ...p, instruction: e.target.value }))}
+                        placeholder="Contoh: 6 + 4 = ? (Susunlah cerita penjumlahan beserta hasilnya!)"
+                        className="rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3.5 py-2.5 font-semibold"
+                      />
+                    </label>
+                  </div>
+
+                  <div>
+                    <p className="mb-2 font-nunito text-sm font-extrabold text-[#24201C]">
+                      6 Kartu Kalimat (A–F)
+                    </p>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      {CARD_IDS.map((cid) => (
+                        <label
+                          key={cid}
+                          className="flex flex-col gap-1 font-nunito text-xs font-extrabold text-[#595147]"
+                        >
+                          Kartu {cid}
+                          <input
+                            type="text"
+                            value={qForm.cards[cid]}
+                            onChange={(e) =>
+                              setQForm((p) => ({
+                                ...p,
+                                cards: { ...p.cards, [cid]: e.target.value },
+                              }))
+                            }
+                            placeholder={`Isi kalimat kartu ${cid}...`}
+                            className="rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3 py-2.5 text-sm font-semibold text-[#24201C]"
+                          />
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Dynamic Multi-Answer Builder */}
+                  <div className="rounded-[16px] border-2 border-[#1D63B8] bg-[#E6F1FC] p-4">
+                    <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-nunito text-sm font-extrabold text-[#144B8E]">
+                        Kunci Jawaban Benar (Mendukung &gt; 1 Jawaban)
+                      </p>
+                      <button
+                        type="button"
+                        onClick={addAlternativeKey}
+                        className="cursor-pointer rounded-lg border border-[#144B8E] bg-[#FFFDF8] px-3 py-1 font-nunito text-xs font-extrabold text-[#144B8E]"
+                      >
+                        + Tambah Alternatif Jawaban
+                      </button>
+                    </div>
+
+                    <div className="flex flex-col gap-2.5">
+                      {qForm.validAnswers.map((seq, kIdx) => (
+                        <div key={kIdx} className="flex flex-wrap items-center gap-2">
+                          <span className="font-nunito text-xs font-extrabold text-[#144B8E]">
+                            Kunci {kIdx + 1}:
+                          </span>
+                          {[0, 1, 2].map((stepIdx) => (
+                            <select
+                              key={stepIdx}
+                              value={seq[stepIdx]}
+                              onChange={(e) => updateAnswerKeyCell(kIdx, stepIdx, e.target.value)}
+                              className="rounded-lg border-2 border-[#7A6E5D] bg-[#FFFDF8] px-2.5 py-1.5 font-nunito text-xs font-extrabold"
+                            >
+                              {CARD_IDS.map((cid) => (
+                                <option key={cid} value={cid}>
+                                  Kartu {cid}
+                                </option>
+                              ))}
+                            </select>
+                          ))}
+                          {qForm.validAnswers.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => removeAlternativeKey(kIdx)}
+                              className="cursor-pointer rounded-lg border border-[#C23B2B] bg-[#FDECEC] px-2.5 py-1 font-nunito text-xs font-extrabold text-[#B42318]"
+                            >
+                              Hapus
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <label className="flex flex-col gap-1 font-nunito text-sm font-extrabold text-[#24201C]">
+                    Penjelasan Singkat (Opsional)
+                    <input
+                      type="text"
+                      value={qForm.explanation}
+                      onChange={(e) => setQForm((p) => ({ ...p, explanation: e.target.value }))}
+                      placeholder="Contoh: Kedua kalimat jumlah awal boleh dibalik karena penjumlahan bersifat komutatif."
+                      className="rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3.5 py-2.5 font-semibold"
+                    />
+                  </label>
+
+                  <button
+                    type="submit"
+                    className="w-fit cursor-pointer rounded-xl border-2 border-[#12417A] bg-gradient-to-r from-[#1D63B8] to-[#4D90D4] px-5 py-3 font-nunito text-[15px] font-extrabold text-white shadow-[0_4px_0_0_#12417A]"
+                  >
+                    {editingQuestionId ? 'Simpan Perubahan Soal' : 'Simpan Soal Baru'}
+                  </button>
+                </form>
+              </div>
+            )}
+
+            {/* TAB 3: ANALITIK SOAL */}
+            {activeTab === 'analytics' && (
+              <section className="flex flex-col gap-4 rounded-[20px] border-2 border-[#DDD0B8] bg-[#FFFDF8] p-5 shadow-[0_5px_0_0_#DDD0B8] sm:p-[26px]">
+                <h2 className="font-fredoka text-xl font-bold text-[#24201C]">
+                  Analitik Distribusi Jawaban per Soal
+                </h2>
+
+                <select
+                  value={selectedStatQId}
+                  onChange={(e) => setSelectedStatQId(e.target.value)}
+                  className="w-full rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3.5 py-2.5 font-nunito text-sm font-bold"
+                >
+                  {questions.map((q, idx) => (
+                    <option key={q.id} value={q.id}>
+                      {idx + 1}. [{q.levelId.toUpperCase()}] {q.instruction || q.targetEquation}
+                    </option>
+                  ))}
+                </select>
+
+                {loadingStats ? (
+                  <p className="font-nunito text-sm font-bold text-[#595147]">Memuat statistik...</p>
+                ) : questionStats ? (
+                  <div className="flex flex-col gap-4 rounded-[16px] border-2 border-[#DDD0B8] bg-[#F2E9D8] p-4">
+                    <div className="grid grid-cols-3 gap-3 text-center">
+                      <div className="rounded-xl bg-[#FFFDF8] p-3">
+                        <p className="font-nunito text-xs font-bold text-[#595147]">Total Percobaan</p>
+                        <p className="font-fredoka text-2xl font-bold text-[#24201C]">
+                          {questionStats.totalAttempts}
+                        </p>
+                      </div>
+                      <div className="rounded-xl bg-[#FFFDF8] p-3">
+                        <p className="font-nunito text-xs font-bold text-[#595147]">Jawaban Benar</p>
+                        <p className="font-fredoka text-2xl font-bold text-[#237A45]">
+                          {questionStats.correctAttempts}
+                        </p>
+                      </div>
+                      <div className="rounded-xl bg-[#FFFDF8] p-3">
+                        <p className="font-nunito text-xs font-bold text-[#595147]">Akurasi</p>
+                        <p className="font-fredoka text-2xl font-bold text-[#1D63B8]">
+                          {questionStats.accuracyPercent}%
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                      <p className="font-nunito text-sm font-extrabold text-[#24201C]">
+                        Distribusi Variasi Kunci Jawaban yang Dipilih Siswa:
+                      </p>
+                      {(questionStats.answerDistribution || []).map((item) => {
+                        const pct =
+                          questionStats.correctAttempts > 0
+                            ? Math.round((item.timesChosen / questionStats.correctAttempts) * 100)
+                            : 0;
+                        return (
+                          <div key={item.answerIndex} className="rounded-xl bg-[#FFFDF8] p-3">
+                            <div className="mb-1 flex justify-between font-nunito text-xs font-extrabold">
+                              <span>
+                                Kunci #{item.answerIndex + 1}: {(item.sequence || []).join(' → ')}
+                              </span>
+                              <span className="text-[#1D63B8]">
+                                {item.timesChosen} siswa ({pct}%)
+                              </span>
+                            </div>
+                            <div className="h-2.5 overflow-hidden rounded-full bg-[#E6F1FC]">
+                              <div
+                                className="h-full rounded-full bg-[#1D63B8]"
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="font-nunito text-sm font-bold text-[#595147]">
+                    Statistik soal tidak tersedia.
+                  </p>
+                )}
+              </section>
+            )}
+          </>
+        )}
+      </section>
+    </NotebookLayout>
   );
 }

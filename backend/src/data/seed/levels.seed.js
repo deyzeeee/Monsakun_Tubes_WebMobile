@@ -2,12 +2,12 @@ const levelsSeed = [
   {
     id: 'lvl-1',
     levelNumber: 1,
-    title: 'Level 1: Mudah (Operasi Dasar Campur)',
+    title: 'Level 1: Mudah (1 Digit)',
     description:
-      'Menyusun soal cerita Kelas 4 SD tingkat mudah dengan operasi penjumlahan (+), pengurangan (-), perkalian (×), dan pembagian (÷) bilangan sederhana.',
+      'Menyusun soal cerita Kelas 4 SD tingkat mudah menggunakan 6 kartu kalimat (penjumlahan & pengurangan 1 digit).',
     targetGrade: 4,
     difficulty: 'mudah',
-    operationTypes: ['+', '-', '×', '÷'],
+    operationTypes: ['+', '-'],
     minCorrectToUnlockNext: 7,
     pointsPerQuestion: 100,
     isActive: true,
@@ -16,9 +16,9 @@ const levelsSeed = [
   {
     id: 'lvl-2',
     levelNumber: 2,
-    title: 'Level 2: Sedang (Bilangan Besar & Perbandingan)',
+    title: 'Level 2: Sedang (1 & 2 Digit)',
     description:
-      'Menyusun soal cerita Kelas 4 SD tingkat sedang dengan operasi (+, -, ×, ÷) menggunakan bilangan lebih besar dan variasi kalimat relasi.',
+      'Menyusun soal cerita Kelas 4 SD tingkat sedang dengan operasi (+, -, ×, ÷) bilangan 1 & 2 digit.',
     targetGrade: 4,
     difficulty: 'sedang',
     operationTypes: ['+', '-', '×', '÷'],
@@ -30,12 +30,12 @@ const levelsSeed = [
   {
     id: 'lvl-3',
     levelNumber: 3,
-    title: 'Level 3: Sulit (Operasi Hitung Campuran)',
+    title: 'Level 3: Sulit (Multi-Jawaban)',
     description:
-      'Menyusun soal cerita Kelas 4 SD tingkat sulit dengan operasi hitung campuran 2 langkah (+, -, ×, ÷) dalam satu cerita.',
+      'Menyusun soal cerita Kelas 4 SD tingkat sulit dengan operasi (+, -, ×, ÷) dan beberapa variasi jawaban benar.',
     targetGrade: 4,
     difficulty: 'sulit',
-    operationTypes: ['campuran'],
+    operationTypes: ['+', '-', '×', '÷', 'campuran'],
     minCorrectToUnlockNext: 0,
     pointsPerQuestion: 200,
     isActive: true,

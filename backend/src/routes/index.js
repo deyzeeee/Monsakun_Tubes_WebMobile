@@ -1,5 +1,6 @@
 const express = require('express');
 const { sendSuccess } = require('../utils/response');
+const { repository } = require('../data/repository');
 
 const authRoutes = require('./auth.routes');
 const levelRoutes = require('./level.routes');
@@ -14,7 +15,8 @@ const router = express.Router();
 router.get('/health', (_req, res) => {
   return sendSuccess(res, 'Monsakun API berjalan normal.', {
     service: 'monsakun-backend',
-    version: '1.1.0',
+    version: '2.0.0',
+    databaseMode: repository.getMode(),
     timestamp: new Date().toISOString(),
   });
 });

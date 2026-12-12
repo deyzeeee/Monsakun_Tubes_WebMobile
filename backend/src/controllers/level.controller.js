@@ -1,10 +1,10 @@
 const levelService = require('../services/level.service');
 const { sendSuccess } = require('../utils/response');
 
-function list(req, res, next) {
+async function list(req, res, next) {
   try {
     const includeInactive = req.user?.role === 'teacher' && req.query.includeInactive === 'true';
-    const levels = levelService.listLevels({
+    const levels = await levelService.listLevels({
       grade: req.query.grade,
       includeInactive,
       user: req.user || null,
@@ -18,36 +18,36 @@ function list(req, res, next) {
   }
 }
 
-function detail(req, res, next) {
+async function detail(req, res, next) {
   try {
-    const level = levelService.getLevelById(req.params.id, req.user || null);
+    const level = await levelService.getLevelById(req.params.id, req.user || null);
     return sendSuccess(res, 'Detail level berhasil diambil.', level);
   } catch (err) {
     return next(err);
   }
 }
 
-function create(req, res, next) {
+async function create(req, res, next) {
   try {
-    const created = levelService.createLevel(req.body || {});
+    const created = await levelService.createLevel(req.body || {});
     return sendSuccess(res, 'Level baru berhasil dibuat.', created, 201);
   } catch (err) {
     return next(err);
   }
 }
 
-function update(req, res, next) {
+async function update(req, res, next) {
   try {
-    const updated = levelService.updateLevel(req.params.id, req.body || {});
+    const updated = await levelService.updateLevel(req.params.id, req.body || {});
     return sendSuccess(res, 'Level berhasil diperbarui.', updated);
   } catch (err) {
     return next(err);
   }
 }
 
-function remove(req, res, next) {
+async function remove(req, res, next) {
   try {
-    const removed = levelService.deleteLevel(req.params.id);
+    const removed = await levelService.deleteLevel(req.params.id);
     return sendSuccess(res, 'Level berhasil dihapus.', removed);
   } catch (err) {
     return next(err);

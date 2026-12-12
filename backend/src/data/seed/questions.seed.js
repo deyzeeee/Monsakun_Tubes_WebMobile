@@ -1,830 +1,1676 @@
 /**
- * 30 Soal Monsakun Fokus Kelas 4 SD (Problem Posing dengan Kartu Kalimat)
- * Tipe operasi campur (+, -, ×, ÷, dan campuran) dibagi berdasarkan tingkat kesulitan:
- * - Level 1 (lvl-1 / mudah) : 10 soal campur (+, -, ×, ÷) bilangan sederhana
- * - Level 2 (lvl-2 / sedang): 10 soal campur (+, -, ×, ÷) bilangan besar & variasi relasi
- * - Level 3 (lvl-3 / sulit) : 10 soal operasi hitung campuran 2 langkah (+, -, ×, ÷)
- *
- * Setiap soal memiliki minimal 2 kombinasi jawaban benar (validAnswers).
+ * 30 Soal Monsakun tersinkronisasi 100% dengan database/database_monsakun.sql & database/soal_rows.csv.
+ * - Level 1 (lvl-1 / mudah) : 10 soal (ID q-1..q-10, 100 poin)
+ * - Level 2 (lvl-2 / sedang): 10 soal (ID q-11..q-20, 150 poin)
+ * - Level 3 (lvl-3 / sulit) : 10 soal (ID q-21..q-30, 200 poin, mendukung multi-jawaban)
  */
 
-const DEFAULT_INSTRUCTION =
-  'Pilih dan susun 3 kartu kalimat menjadi soal cerita yang tepat untuk persamaan matematika berikut.';
-
 const questionsSeed = [
-  // =========================================================================
-  // LEVEL 1: MUDAH — KELAS 4 SD (CAMPUR +, -, ×, ÷ BILANGAN SEDERHANA)
-  // =========================================================================
   {
-    id: 'q-1-01',
-    levelId: 'lvl-1',
-    order: 1,
-    grade: 4,
-    difficulty: 'mudah',
-    operationType: '+',
-    title: 'Kelereng Andi dan Budi',
-    instruction: DEFAULT_INSTRUCTION,
-    targetEquation: '14 + 12 = 26',
-    requiredCards: 3,
-    points: 100,
-    cards: [
-      { id: 'c1', text: 'Andi memiliki 14 butir kelereng di dalam kotak.', role: 'existence' },
-      { id: 'c2', text: 'Budi memiliki 12 butir kelereng di dalam kantong.', role: 'existence' },
-      { id: 'c3', text: 'Berapa jumlah seluruh kelereng milik Andi dan Budi?', role: 'question' },
-      { id: 'c4', text: 'Budi memberikan 12 butir kelereng lagi kepada Andi.', role: 'relation' },
-      { id: 'c5', text: 'Andi kehilangan 12 butir kelereng saat bermain.', role: 'distractor' },
+    "id": "q-1",
+    "dbId": 1,
+    "levelId": "lvl-1",
+    "order": 1,
+    "grade": 4,
+    "difficulty": "mudah",
+    "operationType": "+",
+    "title": "Soal 1 (Level 1)",
+    "instruction": "5 + 3 = ? (Susunlah cerita penjumlahan beserta hasilnya!)",
+    "targetEquation": "5 + 3 = ?",
+    "requiredCards": 3,
+    "points": 100,
+    "cards": [
+      {
+        "id": "A",
+        "text": "Raka memiliki 5 butir kelereng di kantong.",
+        "role": "story"
+      },
+      {
+        "id": "B",
+        "text": "Kakak memberikan 3 butir kelereng lagi kepada Raka.",
+        "role": "story"
+      },
+      {
+        "id": "C",
+        "text": "Sekarang jumlah kelereng Raka semuanya adalah 8 butir.",
+        "role": "conclusion"
+      },
+      {
+        "id": "D",
+        "text": "Sekarang sisa kelereng Raka adalah 2 butir.",
+        "role": "distractor"
+      },
+      {
+        "id": "E",
+        "text": "Raka kehilangan 3 butir kelereng di halaman.",
+        "role": "distractor"
+      },
+      {
+        "id": "F",
+        "text": "Sekarang jumlah kelereng Raka semuanya adalah 9 butir.",
+        "role": "distractor"
+      }
     ],
-    validAnswers: [
-      ['c1', 'c2', 'c3'],
-      ['c2', 'c1', 'c3'],
-      ['c1', 'c4', 'c3'],
+    "validAnswers": [
+      [
+        "A",
+        "B",
+        "C"
+      ]
     ],
-    explanation:
-      'Penjumlahan 14 + 12 bersifat komutatif (c1 dan c2 bisa ditukar) atau menggunakan kalimat penambahan (c4).',
+    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 5 + 3 = ?."
   },
   {
-    id: 'q-1-02',
-    levelId: 'lvl-1',
-    order: 2,
-    grade: 4,
-    difficulty: 'mudah',
-    operationType: '-',
-    title: 'Buah Jeruk Ibu',
-    instruction: DEFAULT_INSTRUCTION,
-    targetEquation: '30 - 12 = 18',
-    requiredCards: 3,
-    points: 100,
-    cards: [
-      { id: 'c1', text: 'Ibu membeli 30 buah jeruk manis di pasar.', role: 'existence' },
-      { id: 'c2', text: 'Sebanyak 12 buah jeruk dibagikan kepada tetangga.', role: 'relation' },
-      { id: 'c3', text: 'Berapa sisa buah jeruk yang masih dimiliki Ibu sekarang?', role: 'question' },
-      { id: 'c4', text: 'Sebanyak 12 buah jeruk dibuat jus oleh kakak.', role: 'relation' },
-      { id: 'c5', text: 'Ayah membawa pulang 12 buah jeruk tambahan.', role: 'distractor' },
+    "id": "q-2",
+    "dbId": 2,
+    "levelId": "lvl-1",
+    "order": 2,
+    "grade": 4,
+    "difficulty": "mudah",
+    "operationType": "-",
+    "title": "Soal 2 (Level 1)",
+    "instruction": "9 - 4 = ? (Susunlah cerita pengurangan beserta hasilnya!)",
+    "targetEquation": "9 - 4 = ?",
+    "requiredCards": 3,
+    "points": 100,
+    "cards": [
+      {
+        "id": "A",
+        "text": "Ibu menggoreng 9 potong pisang.",
+        "role": "story"
+      },
+      {
+        "id": "B",
+        "text": "Sebanyak 4 potong pisang dimakan oleh adik.",
+        "role": "story"
+      },
+      {
+        "id": "C",
+        "text": "Pisang goreng yang tersisa di piring ada 5 potong.",
+        "role": "conclusion"
+      },
+      {
+        "id": "D",
+        "text": "Jumlah seluruh pisang goreng menjadi 13 potong.",
+        "role": "distractor"
+      },
+      {
+        "id": "E",
+        "text": "Ibu menggoreng lagi 4 potong pisang.",
+        "role": "distractor"
+      },
+      {
+        "id": "F",
+        "text": "Pisang goreng yang tersisa di piring ada 6 potong.",
+        "role": "distractor"
+      }
     ],
-    validAnswers: [
-      ['c1', 'c2', 'c3'],
-      ['c1', 'c4', 'c3'],
+    "validAnswers": [
+      [
+        "A",
+        "B",
+        "C"
+      ]
     ],
-    explanation:
-      'Pengurangan 30 - 12 cocok dengan kalimat awal 30 jeruk (c1) diikuti pengurangan 12 jeruk (c2 atau c4).',
+    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 9 - 4 = ?."
   },
   {
-    id: 'q-1-03',
-    levelId: 'lvl-1',
-    order: 3,
-    grade: 4,
-    difficulty: 'mudah',
-    operationType: '×',
-    title: 'Kotak Kue Donat',
-    instruction: DEFAULT_INSTRUCTION,
-    targetEquation: '4 × 6 = 24',
-    requiredCards: 3,
-    points: 100,
-    cards: [
-      { id: 'c1', text: 'Ibu membeli 4 kotak kue donat untuk acara keluarga.', role: 'existence' },
-      { id: 'c2', text: 'Setiap kotak berisi 6 buah kue donat cokelat.', role: 'relation' },
-      { id: 'c3', text: 'Berapa jumlah seluruh kue donat yang dibeli Ibu?', role: 'question' },
-      { id: 'c4', text: 'Sebanyak 6 buah donat sudah dimakan oleh adik.', role: 'distractor' },
-      { id: 'c5', text: 'Berapa total donat dari keempat kotak tersebut?', role: 'question' },
+    "id": "q-3",
+    "dbId": 3,
+    "levelId": "lvl-1",
+    "order": 3,
+    "grade": 4,
+    "difficulty": "mudah",
+    "operationType": "+",
+    "title": "Soal 3 (Level 1)",
+    "instruction": "6 + 2 = ? (Susunlah cerita penjumlahan beserta hasilnya!)",
+    "targetEquation": "6 + 2 = ?",
+    "requiredCards": 3,
+    "points": 100,
+    "cards": [
+      {
+        "id": "A",
+        "text": "Di meja belajar terdapat 6 buku cerita.",
+        "role": "story"
+      },
+      {
+        "id": "B",
+        "text": "Ayah menaruh 2 buku cerita baru di meja itu.",
+        "role": "story"
+      },
+      {
+        "id": "C",
+        "text": "Jumlah buku cerita di meja sekarang menjadi 8 buku.",
+        "role": "conclusion"
+      },
+      {
+        "id": "D",
+        "text": "Ayah mengambil 2 buku cerita dari meja tersebut.",
+        "role": "distractor"
+      },
+      {
+        "id": "E",
+        "text": "Sisa buku cerita di meja sekarang ada 4 buku.",
+        "role": "distractor"
+      },
+      {
+        "id": "F",
+        "text": "Jumlah buku cerita di meja sekarang menjadi 7 buku.",
+        "role": "distractor"
+      }
     ],
-    validAnswers: [
-      ['c1', 'c2', 'c3'],
-      ['c2', 'c1', 'c3'],
-      ['c1', 'c2', 'c5'],
-      ['c2', 'c1', 'c5'],
+    "validAnswers": [
+      [
+        "A",
+        "B",
+        "C"
+      ]
     ],
-    explanation:
-      'Perkalian 4 × 6 dapat menyebutkan jumlah kotak dulu (c1-c2) atau isi per kotak dulu (c2-c1), dengan pertanyaan c3 atau c5.',
+    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 6 + 2 = ?."
   },
   {
-    id: 'q-1-04',
-    levelId: 'lvl-1',
-    order: 4,
-    grade: 4,
-    difficulty: 'mudah',
-    operationType: '÷',
-    title: 'Membagi Permen Sama Rata',
-    instruction: DEFAULT_INSTRUCTION,
-    targetEquation: '24 ÷ 4 = 6',
-    requiredCards: 3,
-    points: 100,
-    cards: [
-      { id: 'c1', text: 'Dina memiliki 24 butir permen rasa buah.', role: 'existence' },
-      { id: 'c2', text: 'Permen tersebut dibagikan sama rata kepada 4 temannya.', role: 'relation' },
-      { id: 'c3', text: 'Berapa butir permen yang diterima setiap teman Dina?', role: 'question' },
-      { id: 'c4', text: 'Permen dimasukkan ke dalam 4 kantong dengan jumlah sama banyak.', role: 'relation' },
-      { id: 'c5', text: 'Dina membeli lagi 4 butir permen di warung.', role: 'distractor' },
+    "id": "q-4",
+    "dbId": 4,
+    "levelId": "lvl-1",
+    "order": 4,
+    "grade": 4,
+    "difficulty": "mudah",
+    "operationType": "-",
+    "title": "Soal 4 (Level 1)",
+    "instruction": "8 - 3 = ? (Susunlah cerita pengurangan beserta hasilnya!)",
+    "targetEquation": "8 - 3 = ?",
+    "requiredCards": 3,
+    "points": 100,
+    "cards": [
+      {
+        "id": "A",
+        "text": "Sinta membeli lagi 3 pensil di koperasi.",
+        "role": "distractor"
+      },
+      {
+        "id": "B",
+        "text": "Sinta mempunyai 8 batang pensil warna.",
+        "role": "story"
+      },
+      {
+        "id": "C",
+        "text": "Ia meminjamkan 3 pensilnya kepada teman.",
+        "role": "story"
+      },
+      {
+        "id": "D",
+        "text": "Sisa pensil warna di kotak Sinta sekarang ada 5 batang.",
+        "role": "conclusion"
+      },
+      {
+        "id": "E",
+        "text": "Jumlah pensil warna Sinta semuanya menjadi 11 batang.",
+        "role": "distractor"
+      },
+      {
+        "id": "F",
+        "text": "Sisa pensil warna di kotak Sinta sekarang ada 4 batang.",
+        "role": "distractor"
+      }
     ],
-    validAnswers: [
-      ['c1', 'c2', 'c3'],
-      ['c1', 'c4', 'c3'],
+    "validAnswers": [
+      [
+        "B",
+        "C",
+        "D"
+      ]
     ],
-    explanation:
-      'Pembagian 24 ÷ 4 cocok dengan pembagian ke 4 teman (c2) maupun ke 4 kantong sama banyak (c4).',
+    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 8 - 3 = ?."
   },
   {
-    id: 'q-1-05',
-    levelId: 'lvl-1',
-    order: 5,
-    grade: 4,
-    difficulty: 'mudah',
-    operationType: '+',
-    title: 'Buku di Perpustakaan Kelas 4',
-    instruction: DEFAULT_INSTRUCTION,
-    targetEquation: '25 + 15 = 40',
-    requiredCards: 3,
-    points: 100,
-    cards: [
-      { id: 'c1', text: 'Di rak atas terdapat 25 buku cerita bergambar.', role: 'existence' },
-      { id: 'c2', text: 'Di rak bawah terdapat 15 buku pengetahuan alam.', role: 'existence' },
-      { id: 'c3', text: 'Berapa total buku yang ada di kedua rak tersebut?', role: 'question' },
-      { id: 'c4', text: 'Ibu guru menambahkan 15 buku baru ke dalam rak.', role: 'relation' },
-      { id: 'c5', text: 'Sebanyak 15 buku dipinjam oleh siswa kelas lain.', role: 'distractor' },
+    "id": "q-5",
+    "dbId": 5,
+    "levelId": "lvl-1",
+    "order": 5,
+    "grade": 4,
+    "difficulty": "mudah",
+    "operationType": "+",
+    "title": "Soal 5 (Level 1)",
+    "instruction": "4 + 5 = ? (Susunlah cerita penjumlahan beserta hasilnya!)",
+    "targetEquation": "4 + 5 = ?",
+    "requiredCards": 3,
+    "points": 100,
+    "cards": [
+      {
+        "id": "A",
+        "text": "Pak Budi memetik 4 buah mangga di pagi hari.",
+        "role": "story"
+      },
+      {
+        "id": "B",
+        "text": "Pada sore hari, ia memetik lagi 5 buah mangga.",
+        "role": "story"
+      },
+      {
+        "id": "C",
+        "text": "Total mangga yang dipetik Pak Budi adalah 9 buah.",
+        "role": "conclusion"
+      },
+      {
+        "id": "D",
+        "text": "Mangga Pak Budi yang tersisa tinggal 1 buah.",
+        "role": "distractor"
+      },
+      {
+        "id": "E",
+        "text": "Sebanyak 5 buah mangga diberikan kepada tetangga.",
+        "role": "distractor"
+      },
+      {
+        "id": "F",
+        "text": "Total mangga yang dipetik Pak Budi adalah 8 buah.",
+        "role": "distractor"
+      }
     ],
-    validAnswers: [
-      ['c1', 'c2', 'c3'],
-      ['c2', 'c1', 'c3'],
-      ['c1', 'c4', 'c3'],
+    "validAnswers": [
+      [
+        "A",
+        "B",
+        "C"
+      ]
     ],
-    explanation:
-      'Kedua kalimat keberadaan (25 dan 15 buku) bisa disusun terbalik, atau dipadukan dengan kalimat penambahan (c4).',
+    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 4 + 5 = ?."
   },
   {
-    id: 'q-1-06',
-    levelId: 'lvl-1',
-    order: 6,
-    grade: 4,
-    difficulty: 'mudah',
-    operationType: '-',
-    title: 'Balon Ulang Tahun',
-    instruction: DEFAULT_INSTRUCTION,
-    targetEquation: '40 - 15 = 25',
-    requiredCards: 3,
-    points: 100,
-    cards: [
-      { id: 'c1', text: 'Panitia menyiapkan 40 buah balon warna-warni untuk hiasan.', role: 'existence' },
-      { id: 'c2', text: 'Saat dipasang, 15 buah balon meletus terkena panas.', role: 'relation' },
-      { id: 'c3', text: 'Berapa buah balon yang masih utuh untuk hiasan?', role: 'question' },
-      { id: 'c4', text: 'Sebanyak 15 buah balon diberikan kepada anak-anak yang datang.', role: 'relation' },
-      { id: 'c5', text: 'Kakak meniup 15 buah balon lagi sebagai cadangan.', role: 'distractor' },
+    "id": "q-6",
+    "dbId": 6,
+    "levelId": "lvl-1",
+    "order": 6,
+    "grade": 4,
+    "difficulty": "mudah",
+    "operationType": "-",
+    "title": "Soal 6 (Level 1)",
+    "instruction": "7 - 2 = ? (Susunlah cerita pengurangan beserta hasilnya!)",
+    "targetEquation": "7 - 2 = ?",
+    "requiredCards": 3,
+    "points": 100,
+    "cards": [
+      {
+        "id": "A",
+        "text": "Lani memiliki pita sepanjang 7 meter.",
+        "role": "story"
+      },
+      {
+        "id": "B",
+        "text": "Pita tersebut dipotong 2 meter untuk mengikat kado.",
+        "role": "story"
+      },
+      {
+        "id": "C",
+        "text": "Panjang pita Lani yang masih tersisa adalah 5 meter.",
+        "role": "conclusion"
+      },
+      {
+        "id": "D",
+        "text": "Lani membeli lagi pita sepanjang 2 meter.",
+        "role": "distractor"
+      },
+      {
+        "id": "E",
+        "text": "Panjang seluruh pita Lani menjadi 9 meter.",
+        "role": "distractor"
+      },
+      {
+        "id": "F",
+        "text": "Panjang pita Lani yang masih tersisa adalah 4 meter.",
+        "role": "distractor"
+      }
     ],
-    validAnswers: [
-      ['c1', 'c2', 'c3'],
-      ['c1', 'c4', 'c3'],
+    "validAnswers": [
+      [
+        "A",
+        "B",
+        "C"
+      ]
     ],
-    explanation:
-      'Baik balon meletus (c2) maupun dibagikan (c4) menyatakan pengurangan 40 - 15 = 25.',
+    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 7 - 2 = ?."
   },
   {
-    id: 'q-1-07',
-    levelId: 'lvl-1',
-    order: 7,
-    grade: 4,
-    difficulty: 'mudah',
-    operationType: '×',
-    title: 'Paket Pensil Warna',
-    instruction: DEFAULT_INSTRUCTION,
-    targetEquation: '5 × 8 = 40',
-    requiredCards: 3,
-    points: 100,
-    cards: [
-      { id: 'c1', text: 'Rani membeli 5 kotak pensil warna di toko alat tulis.', role: 'existence' },
-      { id: 'c2', text: 'Setiap kotak berisi 8 batang pensil warna.', role: 'relation' },
-      { id: 'c3', text: 'Berapa jumlah seluruh pensil warna yang dibeli Rani?', role: 'question' },
-      { id: 'c4', text: 'Sebanyak 8 batang pensil warna dipinjam temannya.', role: 'distractor' },
-      { id: 'c5', text: 'Berapa total batang pensil warna dari 5 kotak itu?', role: 'question' },
+    "id": "q-7",
+    "dbId": 7,
+    "levelId": "lvl-1",
+    "order": 7,
+    "grade": 4,
+    "difficulty": "mudah",
+    "operationType": "+",
+    "title": "Soal 7 (Level 1)",
+    "instruction": "7 + 6 = ? (Susunlah cerita penjumlahan beserta hasilnya!)",
+    "targetEquation": "7 + 6 = ?",
+    "requiredCards": 3,
+    "points": 100,
+    "cards": [
+      {
+        "id": "A",
+        "text": "Di akuarium terdapat 7 ekor ikan mas.",
+        "role": "story"
+      },
+      {
+        "id": "B",
+        "text": "Kakak memasukkan 6 ekor ikan mas lagi ke akuarium.",
+        "role": "story"
+      },
+      {
+        "id": "C",
+        "text": "Jumlah ikan mas di akuarium sekarang ada 13 ekor.",
+        "role": "conclusion"
+      },
+      {
+        "id": "D",
+        "text": "Jumlah ikan mas di akuarium sekarang tinggal 1 ekor.",
+        "role": "distractor"
+      },
+      {
+        "id": "E",
+        "text": "Kakak memindahkan 6 ekor ikan mas ke kolam kecil.",
+        "role": "distractor"
+      },
+      {
+        "id": "F",
+        "text": "Jumlah ikan mas di akuarium sekarang ada 12 ekor.",
+        "role": "distractor"
+      }
     ],
-    validAnswers: [
-      ['c1', 'c2', 'c3'],
-      ['c2', 'c1', 'c3'],
-      ['c1', 'c2', 'c5'],
-      ['c2', 'c1', 'c5'],
+    "validAnswers": [
+      [
+        "A",
+        "B",
+        "C"
+      ]
     ],
-    explanation:
-      '5 kotak × 8 batang per kotak = 40 batang pensil warna; urutan c1 dan c2 dapat dibalik.',
+    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 7 + 6 = ?."
   },
   {
-    id: 'q-1-08',
-    levelId: 'lvl-1',
-    order: 8,
-    grade: 4,
-    difficulty: 'mudah',
-    operationType: '÷',
-    title: 'Kelompok Belajar Kelas 4',
-    instruction: DEFAULT_INSTRUCTION,
-    targetEquation: '30 ÷ 5 = 6',
-    requiredCards: 3,
-    points: 100,
-    cards: [
-      { id: 'c1', text: 'Ada 30 siswa kelas 4 yang mengikuti kerja kelompok.', role: 'existence' },
-      { id: 'c2', text: 'Siswa dibagi menjadi 5 kelompok dengan jumlah anggota sama banyak.', role: 'relation' },
-      { id: 'c3', text: 'Berapa banyak siswa dalam setiap kelompok belajar?', role: 'question' },
-      { id: 'c4', text: 'Setiap 5 siswa duduk bersama di satu meja panjang.', role: 'relation' },
-      { id: 'c5', text: 'Sebanyak 5 siswa izin tidak masuk karena sakit.', role: 'distractor' },
+    "id": "q-8",
+    "dbId": 8,
+    "levelId": "lvl-1",
+    "order": 8,
+    "grade": 4,
+    "difficulty": "mudah",
+    "operationType": "-",
+    "title": "Soal 8 (Level 1)",
+    "instruction": "9 - 6 = ? (Susunlah cerita pengurangan beserta hasilnya!)",
+    "targetEquation": "9 - 6 = ?",
+    "requiredCards": 3,
+    "points": 100,
+    "cards": [
+      {
+        "id": "A",
+        "text": "Ibu membawa 9 kotak susu ke taman.",
+        "role": "story"
+      },
+      {
+        "id": "B",
+        "text": "Sebanyak 6 kotak susu diminum oleh anak-anak.",
+        "role": "story"
+      },
+      {
+        "id": "C",
+        "text": "Sisa susu kotak yang belum diminum ada 3 kotak.",
+        "role": "conclusion"
+      },
+      {
+        "id": "D",
+        "text": "Ibu membeli tambahan 6 kotak susu di warung.",
+        "role": "distractor"
+      },
+      {
+        "id": "E",
+        "text": "Total susu kotak yang dibawa Ibu menjadi 15 kotak.",
+        "role": "distractor"
+      },
+      {
+        "id": "F",
+        "text": "Sisa susu kotak yang belum diminum ada 4 kotak.",
+        "role": "distractor"
+      }
     ],
-    validAnswers: [
-      ['c1', 'c2', 'c3'],
-      ['c1', 'c4', 'c3'],
+    "validAnswers": [
+      [
+        "A",
+        "B",
+        "C"
+      ]
     ],
-    explanation:
-      'Baik c2 (pembagian partitif) maupun c4 (pembagian pengukuran) membentuk operasi 30 ÷ 5 = 6.',
+    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 9 - 6 = ?."
   },
   {
-    id: 'q-1-09',
-    levelId: 'lvl-1',
-    order: 9,
-    grade: 4,
-    difficulty: 'mudah',
-    operationType: '+',
-    title: 'Pot Bunga di Taman Sekolah',
-    instruction: DEFAULT_INSTRUCTION,
-    targetEquation: '18 + 17 = 35',
-    requiredCards: 3,
-    points: 100,
-    cards: [
-      { id: 'c1', text: 'Di halaman depan ada 18 pot bunga mawar merah.', role: 'existence' },
-      { id: 'c2', text: 'Di halaman samping ada 17 pot bunga melati putih.', role: 'existence' },
-      { id: 'c3', text: 'Berapa jumlah seluruh pot bunga di sekolah?', role: 'question' },
-      { id: 'c4', text: 'Siswa menanam 17 pot bunga tambahan pagi ini.', role: 'relation' },
-      { id: 'c5', text: 'Sebanyak 17 pot bunga dipindahkan keluar sekolah.', role: 'distractor' },
+    "id": "q-9",
+    "dbId": 9,
+    "levelId": "lvl-1",
+    "order": 9,
+    "grade": 4,
+    "difficulty": "mudah",
+    "operationType": "+",
+    "title": "Soal 9 (Level 1)",
+    "instruction": "8 + 4 = ? (Susunlah cerita penjumlahan beserta hasilnya!)",
+    "targetEquation": "8 + 4 = ?",
+    "requiredCards": 3,
+    "points": 100,
+    "cards": [
+      {
+        "id": "A",
+        "text": "Kelompok belajar terdiri dari 8 siswa laki-laki.",
+        "role": "story"
+      },
+      {
+        "id": "B",
+        "text": "Sebanyak 4 siswa izin pulang lebih awal.",
+        "role": "distractor"
+      },
+      {
+        "id": "C",
+        "text": "Selain itu, ada 4 siswa perempuan di kelompok tersebut.",
+        "role": "story"
+      },
+      {
+        "id": "D",
+        "text": "Total seluruh anggota kelompok belajar itu adalah 12 siswa.",
+        "role": "conclusion"
+      },
+      {
+        "id": "E",
+        "text": "Sisa siswa yang masih belajar ada 4 orang.",
+        "role": "distractor"
+      },
+      {
+        "id": "F",
+        "text": "Total seluruh anggota kelompok belajar itu adalah 11 siswa.",
+        "role": "distractor"
+      }
     ],
-    validAnswers: [
-      ['c1', 'c2', 'c3'],
-      ['c2', 'c1', 'c3'],
-      ['c1', 'c4', 'c3'],
+    "validAnswers": [
+      [
+        "A",
+        "C",
+        "D"
+      ]
     ],
-    explanation:
-      'Penjumlahan 18 + 17 dapat dibentuk dari dua lokasi taman (c1-c2 atau c2-c1) maupun penambahan pot baru (c1-c4).',
+    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 8 + 4 = ?."
   },
   {
-    id: 'q-1-10',
-    levelId: 'lvl-1',
-    order: 10,
-    grade: 4,
-    difficulty: 'mudah',
-    operationType: '-',
-    title: 'Stok Pensil Koperasi',
-    instruction: DEFAULT_INSTRUCTION,
-    targetEquation: '45 - 19 = 26',
-    requiredCards: 3,
-    points: 100,
-    cards: [
-      { id: 'c1', text: 'Koperasi sekolah menyediakan 45 buah pensil.', role: 'existence' },
-      { id: 'c2', text: 'Hari ini terjual 19 buah pensil kepada siswa.', role: 'relation' },
-      { id: 'c3', text: 'Berapa buah pensil yang masih tersisa di koperasi?', role: 'question' },
-      { id: 'c4', text: 'Sebanyak 19 buah pensil diberikan kepada guru piket.', role: 'relation' },
-      { id: 'c5', text: 'Koperasi membeli lagi 19 buah pensil baru.', role: 'distractor' },
+    "id": "q-10",
+    "dbId": 10,
+    "levelId": "lvl-1",
+    "order": 10,
+    "grade": 4,
+    "difficulty": "mudah",
+    "operationType": "-",
+    "title": "Soal 10 (Level 1)",
+    "instruction": "8 - 5 = ? (Susunlah cerita pengurangan beserta hasilnya!)",
+    "targetEquation": "8 - 5 = ?",
+    "requiredCards": 3,
+    "points": 100,
+    "cards": [
+      {
+        "id": "A",
+        "text": "Dodi memiliki 8 lembar stiker bergambar hewan.",
+        "role": "story"
+      },
+      {
+        "id": "B",
+        "text": "Ia menempelkan 5 lembar stikernya ke buku gambar.",
+        "role": "story"
+      },
+      {
+        "id": "C",
+        "text": "Stiker Dodi yang belum ditempel masih tersisa 3 lembar.",
+        "role": "conclusion"
+      },
+      {
+        "id": "D",
+        "text": "Stiker Dodi bertambah menjadi 13 lembar.",
+        "role": "distractor"
+      },
+      {
+        "id": "E",
+        "text": "Ayah membelikan 5 lembar stiker baru untuk Dodi.",
+        "role": "distractor"
+      },
+      {
+        "id": "F",
+        "text": "Stiker Dodi yang belum ditempel masih tersisa 2 lembar.",
+        "role": "distractor"
+      }
     ],
-    validAnswers: [
-      ['c1', 'c2', 'c3'],
-      ['c1', 'c4', 'c3'],
+    "validAnswers": [
+      [
+        "A",
+        "B",
+        "C"
+      ]
     ],
-    explanation:
-      'Terjual (c2) atau diberikan (c4) sama-sama mengurangi stok 45 pensil sebanyak 19 buah.',
-  },
-
-  // =========================================================================
-  // LEVEL 2: SEDANG — KELAS 4 SD (CAMPUR +, -, ×, ÷ BILANGAN LEBIH BESAR)
-  // =========================================================================
-  {
-    id: 'q-2-01',
-    levelId: 'lvl-2',
-    order: 1,
-    grade: 4,
-    difficulty: 'sedang',
-    operationType: '+',
-    title: 'Pengunjung Kebun Binatang',
-    instruction: DEFAULT_INSTRUCTION,
-    targetEquation: '125 + 85 = 210',
-    requiredCards: 3,
-    points: 150,
-    cards: [
-      { id: 'c1', text: 'Pada pagi hari ada 125 pengunjung di kebun binatang.', role: 'existence' },
-      { id: 'c2', text: 'Pada siang hari datang lagi 85 pengunjung baru.', role: 'relation' },
-      { id: 'c3', text: 'Berapa jumlah seluruh pengunjung kebun binatang hari itu?', role: 'question' },
-      { id: 'c4', text: 'Di taman burung terdapat 85 pengunjung yang sedang berfoto.', role: 'existence' },
-      { id: 'c5', text: 'Sebanyak 85 pengunjung pulang lebih awal karena hujan.', role: 'distractor' },
-    ],
-    validAnswers: [
-      ['c1', 'c2', 'c3'],
-      ['c1', 'c4', 'c3'],
-      ['c4', 'c1', 'c3'],
-    ],
-    explanation:
-      'Penjumlahan ratusan 125 + 85 cocok dengan kedatangan pengunjung (c1-c2-c3) atau gabungan dua area (c1-c4-c3 / c4-c1-c3).',
+    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 8 - 5 = ?."
   },
   {
-    id: 'q-2-02',
-    levelId: 'lvl-2',
-    order: 2,
-    grade: 4,
-    difficulty: 'sedang',
-    operationType: '-',
-    title: 'Selisih Skor Cerdas Cermat',
-    instruction: DEFAULT_INSTRUCTION,
-    targetEquation: '142 - 98 = 44',
-    requiredCards: 3,
-    points: 150,
-    cards: [
-      { id: 'c1', text: 'Tim Garuda kelas 4A mencetak 142 poin dalam lomba.', role: 'existence' },
-      { id: 'c2', text: 'Tim Rajawali kelas 4B mencetak 98 poin dalam lomba yang sama.', role: 'existence' },
-      { id: 'c3', text: 'Berapa selisih poin antara Tim Garuda dan Tim Rajawali?', role: 'question' },
-      { id: 'c4', text: 'Berapa poin lebih banyak yang diraih Tim Garuda dibanding Tim Rajawali?', role: 'question' },
-      { id: 'c5', text: 'Berapa jumlah gabungan poin kedua tim tersebut?', role: 'distractor' },
+    "id": "q-11",
+    "dbId": 11,
+    "levelId": "lvl-2",
+    "order": 1,
+    "grade": 4,
+    "difficulty": "sedang",
+    "operationType": "×",
+    "title": "Soal 1 (Level 2)",
+    "instruction": "4 x 12 = ? (Susunlah cerita perkalian beserta hasilnya!)",
+    "targetEquation": "4 x 12 = ?",
+    "requiredCards": 3,
+    "points": 150,
+    "cards": [
+      {
+        "id": "A",
+        "text": "Bu Guru menyiapkan 4 kotak pensil untuk hadiah.",
+        "role": "story"
+      },
+      {
+        "id": "B",
+        "text": "Setiap kotak berisi 12 batang pensil.",
+        "role": "story"
+      },
+      {
+        "id": "C",
+        "text": "Jumlah seluruh pensil yang disiapkan adalah 48 batang.",
+        "role": "conclusion"
+      },
+      {
+        "id": "D",
+        "text": "Bu Guru membagikan 12 batang pensil kepada siswa.",
+        "role": "distractor"
+      },
+      {
+        "id": "E",
+        "text": "Jumlah seluruh pensil yang disiapkan adalah 16 batang.",
+        "role": "distractor"
+      },
+      {
+        "id": "F",
+        "text": "Sisa pensil Bu Guru sekarang tinggal 8 batang.",
+        "role": "distractor"
+      }
     ],
-    validAnswers: [
-      ['c1', 'c2', 'c3'],
-      ['c2', 'c1', 'c3'],
-      ['c1', 'c2', 'c4'],
-      ['c2', 'c1', 'c4'],
+    "validAnswers": [
+      [
+        "A",
+        "B",
+        "C"
+      ]
     ],
-    explanation:
-      'Soal perbandingan selisih 142 - 98 valid dengan urutan tim mana pun dan pertanyaan selisih c3 atau c4.',
+    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 4 x 12 = ?."
   },
   {
-    id: 'q-2-03',
-    levelId: 'lvl-2',
-    order: 3,
-    grade: 4,
-    difficulty: 'sedang',
-    operationType: '×',
-    title: 'Barisan Kursi Aula Sekolah',
-    instruction: DEFAULT_INSTRUCTION,
-    targetEquation: '9 × 12 = 108',
-    requiredCards: 3,
-    points: 150,
-    cards: [
-      { id: 'c1', text: 'Di aula sekolah disusun 9 baris kursi untuk orang tua siswa.', role: 'existence' },
-      { id: 'c2', text: 'Setiap baris terdiri dari 12 buah kursi.', role: 'relation' },
-      { id: 'c3', text: 'Berapa jumlah seluruh kursi yang disusun di aula?', role: 'question' },
-      { id: 'c4', text: 'Sebanyak 12 kursi rusak dan dikeluarkan dari aula.', role: 'distractor' },
-      { id: 'c5', text: 'Berapa total kursi yang tersedia untuk semua tamu?', role: 'question' },
+    "id": "q-12",
+    "dbId": 12,
+    "levelId": "lvl-2",
+    "order": 2,
+    "grade": 4,
+    "difficulty": "sedang",
+    "operationType": "campuran",
+    "title": "Soal 2 (Level 2)",
+    "instruction": "Jawabannya adalah 15. Susunlah cerita yang menghasilkan angka 15!",
+    "targetEquation": "Jawabannya adalah 15. Susunlah cerita yang menghasilkan angka 15!",
+    "requiredCards": 3,
+    "points": 150,
+    "cards": [
+      {
+        "id": "A",
+        "text": "Toko roti membuat 24 potong kue cokelat.",
+        "role": "story"
+      },
+      {
+        "id": "B",
+        "text": "Sebanyak 9 potong kue terjual pada pagi hari.",
+        "role": "story"
+      },
+      {
+        "id": "C",
+        "text": "Sisa kue cokelat yang belum terjual ada 15 potong.",
+        "role": "conclusion"
+      },
+      {
+        "id": "D",
+        "text": "Toko itu membuat lagi 9 potong kue pada siang hari.",
+        "role": "distractor"
+      },
+      {
+        "id": "E",
+        "text": "Sisa kue cokelat di toko adalah 33 potong.",
+        "role": "distractor"
+      },
+      {
+        "id": "F",
+        "text": "Sisa kue cokelat yang belum terjual ada 14 potong.",
+        "role": "distractor"
+      }
     ],
-    validAnswers: [
-      ['c1', 'c2', 'c3'],
-      ['c2', 'c1', 'c3'],
-      ['c1', 'c2', 'c5'],
-      ['c2', 'c1', 'c5'],
+    "validAnswers": [
+      [
+        "A",
+        "B",
+        "C"
+      ]
     ],
-    explanation:
-      '9 baris × 12 kursi per baris = 108 kursi; kartu c1 dan c2 bisa ditukar, lalu ditutup pertanyaan c3 atau c5.',
+    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Jawabannya adalah 15. Susunlah cerita yang menghasilkan angka 15!."
   },
   {
-    id: 'q-2-04',
-    levelId: 'lvl-2',
-    order: 4,
-    grade: 4,
-    difficulty: 'sedang',
-    operationType: '÷',
-    title: 'Pita untuk Kerajinan Tangan',
-    instruction: DEFAULT_INSTRUCTION,
-    targetEquation: '96 ÷ 8 = 12',
-    requiredCards: 3,
-    points: 150,
-    cards: [
-      { id: 'c1', text: 'Nadia memiliki pita sepanjang 96 sentimeter.', role: 'existence' },
-      { id: 'c2', text: 'Pita itu dipotong menjadi 8 bagian yang sama panjang.', role: 'relation' },
-      { id: 'c3', text: 'Berapa sentimeter panjang setiap potongan pita Nadia?', role: 'question' },
-      { id: 'c4', text: 'Pita itu dibagi sama panjang untuk 8 hiasan kado.', role: 'relation' },
-      { id: 'c5', text: 'Nadia memotong 8 sentimeter pita untuk mengikat rambut.', role: 'distractor' },
+    "id": "q-13",
+    "dbId": 13,
+    "levelId": "lvl-2",
+    "order": 3,
+    "grade": 4,
+    "difficulty": "sedang",
+    "operationType": "÷",
+    "title": "Soal 3 (Level 2)",
+    "instruction": "36 : 4 = ? (Susunlah cerita pembagian beserta hasilnya!)",
+    "targetEquation": "36 : 4 = ?",
+    "requiredCards": 3,
+    "points": 150,
+    "cards": [
+      {
+        "id": "A",
+        "text": "Pak Guru membawa 36 lembar kertas lipat.",
+        "role": "story"
+      },
+      {
+        "id": "B",
+        "text": "Kertas itu dibagikan sama rata kepada 4 kelompok belajar.",
+        "role": "story"
+      },
+      {
+        "id": "C",
+        "text": "Setiap kelompok menerima 9 lembar kertas lipat.",
+        "role": "conclusion"
+      },
+      {
+        "id": "D",
+        "text": "Setiap kelompok mengumpulkan lagi 4 lembar kertas lipat.",
+        "role": "distractor"
+      },
+      {
+        "id": "E",
+        "text": "Setiap kelompok menerima 32 lembar kertas lipat.",
+        "role": "distractor"
+      },
+      {
+        "id": "F",
+        "text": "Setiap kelompok menerima 8 lembar kertas lipat.",
+        "role": "distractor"
+      }
     ],
-    validAnswers: [
-      ['c1', 'c2', 'c3'],
-      ['c1', 'c4', 'c3'],
+    "validAnswers": [
+      [
+        "A",
+        "B",
+        "C"
+      ]
     ],
-    explanation:
-      'Memotong jadi 8 bagian sama panjang (c2) atau membagi untuk 8 hiasan (c4) sama-sama menghasilkan 96 ÷ 8 = 12.',
+    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 36 : 4 = ?."
   },
   {
-    id: 'q-2-05',
-    levelId: 'lvl-2',
-    order: 5,
-    grade: 4,
-    difficulty: 'sedang',
-    operationType: '×',
-    title: 'Telur di Peternakan Pak Hasan',
-    instruction: DEFAULT_INSTRUCTION,
-    targetEquation: '14 × 10 = 140',
-    requiredCards: 3,
-    points: 150,
-    cards: [
-      { id: 'c1', text: 'Pak Hasan mengumpulkan 14 nampan telur ayam.', role: 'existence' },
-      { id: 'c2', text: 'Setiap nampan memuat 10 butir telur ayam.', role: 'relation' },
-      { id: 'c3', text: 'Berapa seluruh butir telur yang dikumpulkan Pak Hasan?', role: 'question' },
-      { id: 'c4', text: 'Sebanyak 10 butir telur pecah saat diangkut ke mobil.', role: 'distractor' },
-      { id: 'c5', text: 'Berapa total telur ayam di semua nampan tersebut?', role: 'question' },
+    "id": "q-14",
+    "dbId": 14,
+    "levelId": "lvl-2",
+    "order": 4,
+    "grade": 4,
+    "difficulty": "sedang",
+    "operationType": "campuran",
+    "title": "Soal 4 (Level 2)",
+    "instruction": "Jawabannya adalah 6. Bikinlah cerita yang menghasilkan angka 6!",
+    "targetEquation": "Jawabannya adalah 6. Bikinlah cerita yang menghasilkan angka 6!",
+    "requiredCards": 3,
+    "points": 150,
+    "cards": [
+      {
+        "id": "A",
+        "text": "Semua kelereng itu dimasukkan ke dalam 7 kantong sama banyak.",
+        "role": "story"
+      },
+      {
+        "id": "B",
+        "text": "Setelah dibagi rata, setiap kantong berisi tepat 6 butir kelereng.",
+        "role": "conclusion"
+      },
+      {
+        "id": "C",
+        "text": "Ibu membeli lagi 7 butir kelereng baru di warung.",
+        "role": "distractor"
+      },
+      {
+        "id": "D",
+        "text": "Rudi mengambil 6 kelereng dari atas meja.",
+        "role": "distractor"
+      },
+      {
+        "id": "E",
+        "text": "Mulanya ada 42 butir kelereng warna-warni di atas meja.",
+        "role": "story"
+      },
+      {
+        "id": "F",
+        "text": "Jumlah seluruh kelereng di atas meja menjadi 49 butir.",
+        "role": "distractor"
+      }
     ],
-    validAnswers: [
-      ['c1', 'c2', 'c3'],
-      ['c2', 'c1', 'c3'],
-      ['c1', 'c2', 'c5'],
-      ['c2', 'c1', 'c5'],
+    "validAnswers": [
+      [
+        "E",
+        "A",
+        "B"
+      ]
     ],
-    explanation:
-      '14 nampan × 10 butir = 140 butir; urutan c1 dan c2 bisa dibalik dengan pertanyaan c3 atau c5.',
+    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Jawabannya adalah 6. Bikinlah cerita yang menghasilkan angka 6!."
   },
   {
-    id: 'q-2-06',
-    levelId: 'lvl-2',
-    order: 6,
-    grade: 4,
-    difficulty: 'sedang',
-    operationType: '÷',
-    title: 'Bibit Pohon untuk Sekolah',
-    instruction: DEFAULT_INSTRUCTION,
-    targetEquation: '120 ÷ 6 = 20',
-    requiredCards: 3,
-    points: 150,
-    cards: [
-      { id: 'c1', text: 'Dinas lingkungan menyumbang 120 bibit pohon mangga.', role: 'existence' },
-      { id: 'c2', text: 'Bibit pohon ditanam sama banyak di 6 taman sekolah.', role: 'relation' },
-      { id: 'c3', text: 'Berapa bibit pohon yang ditanam di setiap taman?', role: 'question' },
-      { id: 'c4', text: 'Bibit tersebut dibagikan sama rata ke 6 kelas.', role: 'relation' },
-      { id: 'c5', text: 'Sebanyak 6 bibit pohon belum sempat ditanam hari ini.', role: 'distractor' },
+    "id": "q-15",
+    "dbId": 15,
+    "levelId": "lvl-2",
+    "order": 5,
+    "grade": 4,
+    "difficulty": "sedang",
+    "operationType": "+",
+    "title": "Soal 5 (Level 2)",
+    "instruction": "25 + 14 = ? (Susunlah cerita penjumlahan berikut!)",
+    "targetEquation": "25 + 14 = ?",
+    "requiredCards": 3,
+    "points": 150,
+    "cards": [
+      {
+        "id": "A",
+        "text": "Pada hari Sabtu, taman baca dikunjungi oleh 25 siswa.",
+        "role": "story"
+      },
+      {
+        "id": "B",
+        "text": "Pada hari Minggu, datang lagi 14 siswa untuk membaca.",
+        "role": "story"
+      },
+      {
+        "id": "C",
+        "text": "Total pengunjung taman baca selama dua hari adalah 39 siswa.",
+        "role": "conclusion"
+      },
+      {
+        "id": "D",
+        "text": "Pada hari Minggu, sebanyak 14 siswa pulang lebih dulu.",
+        "role": "distractor"
+      },
+      {
+        "id": "E",
+        "text": "Selisih pengunjung hari Sabtu dan Minggu adalah 11 siswa.",
+        "role": "distractor"
+      },
+      {
+        "id": "F",
+        "text": "Total pengunjung taman baca selama dua hari adalah 29 siswa.",
+        "role": "distractor"
+      }
     ],
-    validAnswers: [
-      ['c1', 'c2', 'c3'],
-      ['c1', 'c4', 'c3'],
+    "validAnswers": [
+      [
+        "A",
+        "B",
+        "C"
+      ]
     ],
-    explanation:
-      'Membagi 120 bibit secara merata ke 6 taman (c2) atau 6 kelas (c4) sama-sama memakai operasi 120 ÷ 6 = 20.',
+    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 25 + 14 = ?."
   },
   {
-    id: 'q-2-07',
-    levelId: 'lvl-2',
-    order: 7,
-    grade: 4,
-    difficulty: 'sedang',
-    operationType: '+',
-    title: 'Panen Mangga Pak Tani',
-    instruction: DEFAULT_INSTRUCTION,
-    targetEquation: '135 + 165 = 300',
-    requiredCards: 3,
-    points: 150,
-    cards: [
-      { id: 'c1', text: 'Pak Tani memetik 135 buah mangga dari kebun barat.', role: 'existence' },
-      { id: 'c2', text: 'Dari kebun timur, Pak Tani memetik 165 buah mangga.', role: 'existence' },
-      { id: 'c3', text: 'Berapa jumlah seluruh mangga yang dipetik Pak Tani?', role: 'question' },
-      { id: 'c4', text: 'Anaknya ikut memetik 165 buah mangga lagi ke keranjang.', role: 'relation' },
-      { id: 'c5', text: 'Sebanyak 165 buah mangga sudah dijual ke pasar.', role: 'distractor' },
+    "id": "q-16",
+    "dbId": 16,
+    "levelId": "lvl-2",
+    "order": 6,
+    "grade": 4,
+    "difficulty": "sedang",
+    "operationType": "campuran",
+    "title": "Soal 6 (Level 2)",
+    "instruction": "Hasil akhirnya adalah 45. Susunlah cerita yang menghasilkan jawaban 45!",
+    "targetEquation": "Hasil akhirnya adalah 45. Susunlah cerita yang menghasilkan jawaban 45!",
+    "requiredCards": 3,
+    "points": 150,
+    "cards": [
+      {
+        "id": "A",
+        "text": "Di ruang kelas 4 terdapat 5 baris meja belajar.",
+        "role": "story"
+      },
+      {
+        "id": "B",
+        "text": "Setiap baris disusun rapi sebanyak 9 buah meja.",
+        "role": "story"
+      },
+      {
+        "id": "C",
+        "text": "Banyak seluruh meja belajar di kelas tersebut adalah 45 buah.",
+        "role": "conclusion"
+      },
+      {
+        "id": "D",
+        "text": "Sebanyak 9 meja dipindahkan ke ruang sebelah.",
+        "role": "distractor"
+      },
+      {
+        "id": "E",
+        "text": "Banyak seluruh meja belajar di kelas tersebut adalah 14 buah.",
+        "role": "distractor"
+      },
+      {
+        "id": "F",
+        "text": "Banyak seluruh meja belajar di kelas tersebut adalah 40 buah.",
+        "role": "distractor"
+      }
     ],
-    validAnswers: [
-      ['c1', 'c2', 'c3'],
-      ['c2', 'c1', 'c3'],
-      ['c1', 'c4', 'c3'],
+    "validAnswers": [
+      [
+        "A",
+        "B",
+        "C"
+      ]
     ],
-    explanation:
-      'Hasil panen 135 dan 165 mangga dapat dijumlahkan dalam urutan c1-c2-c3, c2-c1-c3, atau c1-c4-c3.',
+    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Hasil akhirnya adalah 45. Susunlah cerita yang menghasilkan jawaban 45!."
   },
   {
-    id: 'q-2-08',
-    levelId: 'lvl-2',
-    order: 8,
-    grade: 4,
-    difficulty: 'sedang',
-    operationType: '-',
-    title: 'Tabungan Celengan Sinta',
-    instruction: DEFAULT_INSTRUCTION,
-    targetEquation: '250 - 85 = 165',
-    requiredCards: 3,
-    points: 150,
-    cards: [
-      { id: 'c1', text: 'Sinta memiliki tabungan sebesar Rp250 ribu di celengannya.', role: 'existence' },
-      { id: 'c2', text: 'Sinta menggunakan Rp85 ribu untuk membeli tas sekolah.', role: 'relation' },
-      { id: 'c3', text: 'Berapa ribu rupiah sisa uang tabungan Sinta sekarang?', role: 'question' },
-      { id: 'c4', text: 'Sinta menyumbangkan Rp85 ribu untuk kegiatan bakti sosial.', role: 'relation' },
-      { id: 'c5', text: 'Paman memberi Sinta tambahan uang sebesar Rp85 ribu.', role: 'distractor' },
+    "id": "q-17",
+    "dbId": 17,
+    "levelId": "lvl-2",
+    "order": 7,
+    "grade": 4,
+    "difficulty": "sedang",
+    "operationType": "-",
+    "title": "Soal 7 (Level 2)",
+    "instruction": "50 - 18 = ? (Susunlah cerita pengurangan berikut!)",
+    "targetEquation": "50 - 18 = ?",
+    "requiredCards": 3,
+    "points": 150,
+    "cards": [
+      {
+        "id": "A",
+        "text": "Koperasi sekolah menyediakan 50 buku tulis di awal pekan.",
+        "role": "story"
+      },
+      {
+        "id": "B",
+        "text": "Selama tiga hari, terjual 18 buku tulis kepada siswa.",
+        "role": "story"
+      },
+      {
+        "id": "C",
+        "text": "Persediaan buku tulis yang masih tersisa adalah 32 buku.",
+        "role": "conclusion"
+      },
+      {
+        "id": "D",
+        "text": "Koperasi sekolah menerima tambahan 18 buku tulis baru.",
+        "role": "distractor"
+      },
+      {
+        "id": "E",
+        "text": "Persediaan buku tulis di koperasi menjadi 68 buku.",
+        "role": "distractor"
+      },
+      {
+        "id": "F",
+        "text": "Persediaan buku tulis yang masih tersisa adalah 42 buku.",
+        "role": "distractor"
+      }
     ],
-    validAnswers: [
-      ['c1', 'c2', 'c3'],
-      ['c1', 'c4', 'c3'],
+    "validAnswers": [
+      [
+        "A",
+        "B",
+        "C"
+      ]
     ],
-    explanation:
-      'Menggunakan uang untuk tas (c2) atau menyumbang (c4) sama-sama mengurangi tabungan Rp250 ribu sebesar Rp85 ribu.',
+    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 50 - 18 = ?."
   },
   {
-    id: 'q-2-09',
-    levelId: 'lvl-2',
-    order: 9,
-    grade: 4,
-    difficulty: 'sedang',
-    operationType: '×',
-    title: 'Botol Air Mineral Lomba',
-    instruction: DEFAULT_INSTRUCTION,
-    targetEquation: '8 × 24 = 192',
-    requiredCards: 3,
-    points: 150,
-    cards: [
-      { id: 'c1', text: 'Panitia lomba menyiapkan 8 dus air mineral kemasan.', role: 'existence' },
-      { id: 'c2', text: 'Setiap dus berisi 24 botol air mineral.', role: 'relation' },
-      { id: 'c3', text: 'Berapa jumlah seluruh botol air mineral yang disiapkan?', role: 'question' },
-      { id: 'c4', text: 'Sebanyak 24 botol air mineral sudah diminum peserta.', role: 'distractor' },
-      { id: 'c5', text: 'Berapa total botol air mineral dari 8 dus tersebut?', role: 'question' },
+    "id": "q-18",
+    "dbId": 18,
+    "levelId": "lvl-2",
+    "order": 8,
+    "grade": 4,
+    "difficulty": "sedang",
+    "operationType": "campuran",
+    "title": "Soal 8 (Level 2)",
+    "instruction": "Jawabannya adalah 40. Susunlah cerita yang menghasilkan angka 40!",
+    "targetEquation": "Jawabannya adalah 40. Susunlah cerita yang menghasilkan angka 40!",
+    "requiredCards": 3,
+    "points": 150,
+    "cards": [
+      {
+        "id": "A",
+        "text": "Sebanyak 12 buah jeruk busuk di dalam keranjang.",
+        "role": "distractor"
+      },
+      {
+        "id": "B",
+        "text": "Keranjang pertama berisi 28 buah jeruk manis.",
+        "role": "story"
+      },
+      {
+        "id": "C",
+        "text": "Keranjang kedua berisi 12 buah jeruk manis.",
+        "role": "story"
+      },
+      {
+        "id": "D",
+        "text": "Jumlah seluruh jeruk di kedua keranjang itu adalah 40 buah.",
+        "role": "conclusion"
+      },
+      {
+        "id": "E",
+        "text": "Sisa jeruk yang masih bagus adalah 16 buah.",
+        "role": "distractor"
+      },
+      {
+        "id": "F",
+        "text": "Jumlah seluruh jeruk di kedua keranjang itu adalah 30 buah.",
+        "role": "distractor"
+      }
     ],
-    validAnswers: [
-      ['c1', 'c2', 'c3'],
-      ['c2', 'c1', 'c3'],
-      ['c1', 'c2', 'c5'],
-      ['c2', 'c1', 'c5'],
+    "validAnswers": [
+      [
+        "B",
+        "C",
+        "D"
+      ]
     ],
-    explanation:
-      '8 dus × 24 botol per dus = 192 botol; kartu c1 dan c2 dapat dibalik dengan pertanyaan c3 atau c5.',
+    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Jawabannya adalah 40. Susunlah cerita yang menghasilkan angka 40!."
   },
   {
-    id: 'q-2-10',
-    levelId: 'lvl-2',
-    order: 10,
-    grade: 4,
-    difficulty: 'sedang',
-    operationType: '÷',
-    title: 'Pembagian Buku Cerita',
-    instruction: DEFAULT_INSTRUCTION,
-    targetEquation: '144 ÷ 12 = 12',
-    requiredCards: 3,
-    points: 150,
-    cards: [
-      { id: 'c1', text: 'Perpustakaan menerima sumbangan 144 buku cerita baru.', role: 'existence' },
-      { id: 'c2', text: 'Buku ditata sama banyak ke dalam 12 rak baca.', role: 'relation' },
-      { id: 'c3', text: 'Berapa buku cerita yang diletakkan di setiap rak?', role: 'question' },
-      { id: 'c4', text: 'Buku dibagikan sama rata kepada 12 kelompok membaca.', role: 'relation' },
-      { id: 'c5', text: 'Sebanyak 12 buku cerita rusak sampulnya.', role: 'distractor' },
+    "id": "q-19",
+    "dbId": 19,
+    "levelId": "lvl-2",
+    "order": 9,
+    "grade": 4,
+    "difficulty": "sedang",
+    "operationType": "×",
+    "title": "Soal 9 (Level 2)",
+    "instruction": "6 x 13 = ? (Susunlah cerita perkalian berikut!)",
+    "targetEquation": "6 x 13 = ?",
+    "requiredCards": 3,
+    "points": 150,
+    "cards": [
+      {
+        "id": "A",
+        "text": "Paman membeli 6 ikat buah rambutan di pasar.",
+        "role": "story"
+      },
+      {
+        "id": "B",
+        "text": "Setiap ikat memiliki 13 buah rambutan yang segar.",
+        "role": "story"
+      },
+      {
+        "id": "C",
+        "text": "Total buah rambutan yang dibeli Paman adalah 78 buah.",
+        "role": "conclusion"
+      },
+      {
+        "id": "D",
+        "text": "Paman memberikan 13 buah rambutan kepada tetangga.",
+        "role": "distractor"
+      },
+      {
+        "id": "E",
+        "text": "Total buah rambutan yang dibeli Paman adalah 19 buah.",
+        "role": "distractor"
+      },
+      {
+        "id": "F",
+        "text": "Total buah rambutan yang dibeli Paman adalah 68 buah.",
+        "role": "distractor"
+      }
     ],
-    validAnswers: [
-      ['c1', 'c2', 'c3'],
-      ['c1', 'c4', 'c3'],
+    "validAnswers": [
+      [
+        "A",
+        "B",
+        "C"
+      ]
     ],
-    explanation:
-      'Menata ke 12 rak sama banyak (c2) atau membagi ke 12 kelompok (c4) sama-sama menyatakan 144 ÷ 12 = 12.',
-  },
-
-  // =========================================================================
-  // LEVEL 3: SULIT — KELAS 4 SD (OPERASI HITUNG CAMPURAN 2 LANGKAH)
-  // =========================================================================
-  {
-    id: 'q-3-01',
-    levelId: 'lvl-3',
-    order: 1,
-    grade: 4,
-    difficulty: 'sulit',
-    operationType: 'campuran',
-    title: 'Pensil dalam Kotak dan Tambahan',
-    instruction: DEFAULT_INSTRUCTION,
-    targetEquation: '(4 × 12) + 15 = 63',
-    requiredCards: 3,
-    points: 200,
-    cards: [
-      { id: 'c1', text: 'Budi membeli 4 kotak pensil yang masing-masing berisi 12 batang.', role: 'existence' },
-      { id: 'c2', text: 'Di rumah Budi masih memiliki 15 batang pensil lama.', role: 'existence' },
-      { id: 'c3', text: 'Berapa jumlah seluruh pensil milik Budi sekarang?', role: 'question' },
-      { id: 'c4', text: 'Ayah memberi Budi tambahan 15 batang pensil lagi.', role: 'relation' },
-      { id: 'c5', text: 'Budi membagikan 15 batang pensil kepada adiknya.', role: 'distractor' },
-    ],
-    validAnswers: [
-      ['c1', 'c2', 'c3'],
-      ['c2', 'c1', 'c3'],
-      ['c1', 'c4', 'c3'],
-    ],
-    explanation:
-      '4 × 12 ditambah 15 dapat disusun dari gabungan pensil baru dan lama (c1-c2-c3 atau c2-c1-c3) maupun tambahan dari Ayah (c1-c4-c3).',
+    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 6 x 13 = ?."
   },
   {
-    id: 'q-3-02',
-    levelId: 'lvl-3',
-    order: 2,
-    grade: 4,
-    difficulty: 'sulit',
-    operationType: 'campuran',
-    title: 'Sisa Kue di Toko Roti',
-    instruction: DEFAULT_INSTRUCTION,
-    targetEquation: '(5 × 10) - 18 = 32',
-    requiredCards: 3,
-    points: 200,
-    cards: [
-      { id: 'c1', text: 'Toko roti memanggang 5 loyang kue yang masing-masing berisi 10 potong.', role: 'existence' },
-      { id: 'c2', text: 'Pada pagi hari terjual sebanyak 18 potong kue.', role: 'relation' },
-      { id: 'c3', text: 'Berapa potong kue yang masih tersisa di toko roti?', role: 'question' },
-      { id: 'c4', text: 'Sebanyak 18 potong kue dikirim untuk pesanan sekolah.', role: 'relation' },
-      { id: 'c5', text: 'Pemilik toko membuat lagi 18 potong kue tambahan.', role: 'distractor' },
+    "id": "q-20",
+    "dbId": 20,
+    "levelId": "lvl-2",
+    "order": 10,
+    "grade": 4,
+    "difficulty": "sedang",
+    "operationType": "÷",
+    "title": "Soal 10 (Level 2)",
+    "instruction": "Susunlah cerita pembagian yang menghasilkan jawaban 8!",
+    "targetEquation": "Susunlah cerita pembagian yang menghasilkan jawaban 8!",
+    "requiredCards": 3,
+    "points": 150,
+    "cards": [
+      {
+        "id": "A",
+        "text": "Petugas perpustakaan merapikan 64 buku komik.",
+        "role": "story"
+      },
+      {
+        "id": "B",
+        "text": "Buku-buku itu ditaruh sama banyak ke dalam 8 rak kayu.",
+        "role": "story"
+      },
+      {
+        "id": "C",
+        "text": "Setiap rak kayu berisi tepat 8 buku komik.",
+        "role": "conclusion"
+      },
+      {
+        "id": "D",
+        "text": "Setiap rak kayu ditambahkan lagi 8 buku baru.",
+        "role": "distractor"
+      },
+      {
+        "id": "E",
+        "text": "Total buku komik semuanya menjadi 72 buku.",
+        "role": "distractor"
+      },
+      {
+        "id": "F",
+        "text": "Setiap rak kayu berisi tepat 7 buku komik.",
+        "role": "distractor"
+      }
     ],
-    validAnswers: [
-      ['c1', 'c2', 'c3'],
-      ['c1', 'c4', 'c3'],
+    "validAnswers": [
+      [
+        "A",
+        "B",
+        "C"
+      ]
     ],
-    explanation:
-      'Total awal 5 × 10 potong dikurangi 18 potong yang terjual (c2) atau dikirim (c4) menyisakan 32 potong.',
+    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Susunlah cerita pembagian yang menghasilkan jawaban 8!."
   },
   {
-    id: 'q-3-03',
-    levelId: 'lvl-3',
-    order: 3,
-    grade: 4,
-    difficulty: 'sulit',
-    operationType: 'campuran',
-    title: 'Membagi Gabungan Apel',
-    instruction: DEFAULT_INSTRUCTION,
-    targetEquation: '(24 + 36) ÷ 6 = 10',
-    requiredCards: 3,
-    points: 200,
-    cards: [
-      { id: 'c1', text: 'Ibu memiliki 24 apel merah dan 36 apel hijau di keranjang.', role: 'existence' },
-      { id: 'c2', text: 'Semua apel digabung lalu dibagi sama rata ke dalam 6 kantong.', role: 'relation' },
-      { id: 'c3', text: 'Berapa buah apel yang ada di dalam setiap kantong?', role: 'question' },
-      { id: 'c4', text: 'Seluruh apel dibagikan sama banyak kepada 6 orang tetangga.', role: 'relation' },
-      { id: 'c5', text: 'Sebanyak 6 buah apel disimpan Ibu di dalam kulkas.', role: 'distractor' },
+    "id": "q-21",
+    "dbId": 21,
+    "levelId": "lvl-3",
+    "order": 1,
+    "grade": 4,
+    "difficulty": "sulit",
+    "operationType": "campuran",
+    "title": "Soal 1 (Level 3)",
+    "instruction": "Susunlah 3 kartu di bawah ini agar menjadi cerita matematika yang logis dan hitungannya tepat!",
+    "targetEquation": "Susunlah 3 kartu di bawah ini agar menjadi cerita matematika yang logis dan hitungannya tepat!",
+    "requiredCards": 3,
+    "points": 200,
+    "cards": [
+      {
+        "id": "A",
+        "text": "Kelas 4A mengumpulkan 35 botol plastik untuk didaur ulang.",
+        "role": "story"
+      },
+      {
+        "id": "B",
+        "text": "Kelas 4B mengumpulkan 27 botol plastik untuk didaur ulang.",
+        "role": "story"
+      },
+      {
+        "id": "C",
+        "text": "Gabungan botol plastik dari kedua kelas itu berjumlah 62 botol.",
+        "role": "conclusion"
+      },
+      {
+        "id": "D",
+        "text": "Selisih botol plastik kedua kelas itu adalah 62 botol.",
+        "role": "distractor"
+      },
+      {
+        "id": "E",
+        "text": "Sebanyak 27 botol plastik dibuang ke tempat sampah.",
+        "role": "distractor"
+      },
+      {
+        "id": "F",
+        "text": "Total botol plastik dari kedua kelas adalah 52 botol.",
+        "role": "distractor"
+      }
     ],
-    validAnswers: [
-      ['c1', 'c2', 'c3'],
-      ['c1', 'c4', 'c3'],
+    "validAnswers": [
+      [
+        "A",
+        "B",
+        "C"
+      ],
+      [
+        "B",
+        "A",
+        "C"
+      ]
     ],
-    explanation:
-      'Gabungan 24 + 36 = 60 apel dibagi merata ke 6 kantong (c2) atau 6 tetangga (c4) menghasilkan 10 buah apel.',
+    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Susunlah 3 kartu di bawah ini agar menjadi cerita matematika yang logis dan hitungannya tepat!."
   },
   {
-    id: 'q-3-04',
-    levelId: 'lvl-3',
-    order: 4,
-    grade: 4,
-    difficulty: 'sulit',
-    operationType: 'campuran',
-    title: 'Belanja Paket Alat Tulis',
-    instruction: DEFAULT_INSTRUCTION,
-    targetEquation: '(15 + 5) × 4 = 80',
-    requiredCards: 3,
-    points: 200,
-    cards: [
-      { id: 'c1', text: 'Setiap paket alat tulis berisi 15 buku tulis dan 5 buah pensil.', role: 'existence' },
-      { id: 'c2', text: 'Ibu guru membeli 4 paket alat tulis untuk hadiah kelas 4.', role: 'relation' },
-      { id: 'c3', text: 'Berapa jumlah seluruh barang alat tulis yang dibeli Ibu guru?', role: 'question' },
-      { id: 'c4', text: 'Ada 4 siswa yang masing-masing menerima 1 paket alat tulis tersebut.', role: 'relation' },
-      { id: 'c5', text: 'Ibu guru mengeluarkan 4 buah pensil dari satu paket.', role: 'distractor' },
+    "id": "q-22",
+    "dbId": 22,
+    "levelId": "lvl-3",
+    "order": 2,
+    "grade": 4,
+    "difficulty": "sulit",
+    "operationType": "×",
+    "title": "Soal 2 (Level 3)",
+    "instruction": "6 x 15 = 90. Susunlah cerita perkalian yang tepat untuk perhitungan tersebut!",
+    "targetEquation": "6 x 15 = 90. Susunlah cerita perkalian yang tepat untuk perhitungan tersebut!",
+    "requiredCards": 3,
+    "points": 200,
+    "cards": [
+      {
+        "id": "A",
+        "text": "Terdapat 6 kardus kecil di ruang guru.",
+        "role": "story"
+      },
+      {
+        "id": "B",
+        "text": "Setiap kardus berisi 15 kotak susu cokelat.",
+        "role": "story"
+      },
+      {
+        "id": "C",
+        "text": "Jumlah seluruh susu cokelat di ruang guru adalah 90 kotak.",
+        "role": "conclusion"
+      },
+      {
+        "id": "D",
+        "text": "Guru membagikan 15 kotak susu kepada siswa.",
+        "role": "distractor"
+      },
+      {
+        "id": "E",
+        "text": "Jumlah seluruh susu cokelat di ruang guru adalah 80 kotak.",
+        "role": "distractor"
+      },
+      {
+        "id": "F",
+        "text": "Sisa susu cokelat di ruang guru adalah 9 kotak.",
+        "role": "distractor"
+      }
     ],
-    validAnswers: [
-      ['c1', 'c2', 'c3'],
-      ['c2', 'c1', 'c3'],
-      ['c1', 'c4', 'c3'],
+    "validAnswers": [
+      [
+        "A",
+        "B",
+        "C"
+      ],
+      [
+        "B",
+        "A",
+        "C"
+      ]
     ],
-    explanation:
-      'Satu paket berisi (15 + 5) barang, dikalikan 4 paket (c2 atau c4) menghasilkan 80 barang.',
+    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 6 x 15 = 90. Susunlah cerita perkalian yang tepat untuk perhitungan tersebut!."
   },
   {
-    id: 'q-3-05',
-    levelId: 'lvl-3',
-    order: 5,
-    grade: 4,
-    difficulty: 'sulit',
-    operationType: 'campuran',
-    title: 'Uang Kembalian Belanja',
-    instruction: DEFAULT_INSTRUCTION,
-    targetEquation: '100 - (3 × 25) = 25',
-    requiredCards: 3,
-    points: 200,
-    cards: [
-      { id: 'c1', text: 'Fajar membawa uang sebesar Rp100 ribu ke toko buku.', role: 'existence' },
-      { id: 'c2', text: 'Fajar membeli 3 buku komik dengan harga Rp25 ribu per buku.', role: 'relation' },
-      { id: 'c3', text: 'Berapa ribu rupiah uang kembalian yang diterima Fajar?', role: 'question' },
-      { id: 'c4', text: 'Fajar membeli 3 paket alat gambar seharga Rp25 ribu tiap paket.', role: 'relation' },
-      { id: 'c5', text: 'Fajar mendapat bonus uang Rp25 ribu sebanyak 3 kali.', role: 'distractor' },
+    "id": "q-23",
+    "dbId": 23,
+    "levelId": "lvl-3",
+    "order": 3,
+    "grade": 4,
+    "difficulty": "sulit",
+    "operationType": "÷",
+    "title": "Soal 3 (Level 3)",
+    "instruction": "Manakah 3 kartu yang membentuk cerita pembagian matematika yang benar? Susunlah secara berurutan!",
+    "targetEquation": "Manakah 3 kartu yang membentuk cerita pembagian matematika yang benar? Susunlah secara berurutan!",
+    "requiredCards": 3,
+    "points": 200,
+    "cards": [
+      {
+        "id": "A",
+        "text": "Semua bibit bunga itu akan ditanam di 6 taman sekolah sama rata.",
+        "role": "story"
+      },
+      {
+        "id": "B",
+        "text": "Setiap taman sekolah akan ditanami tepat 12 bibit bunga mawar.",
+        "role": "conclusion"
+      },
+      {
+        "id": "C",
+        "text": "Tukang kebun sekolah menyiapkan 72 bibit bunga mawar.",
+        "role": "story"
+      },
+      {
+        "id": "D",
+        "text": "Setiap taman sekolah akan ditanami tepat 14 bibit bunga mawar.",
+        "role": "distractor"
+      },
+      {
+        "id": "E",
+        "text": "Siswa membeli lagi 6 bibit bunga mawar.",
+        "role": "distractor"
+      },
+      {
+        "id": "F",
+        "text": "Total bibit bunga mawar sekarang menjadi 78 bibit.",
+        "role": "distractor"
+      }
     ],
-    validAnswers: [
-      ['c1', 'c2', 'c3'],
-      ['c1', 'c4', 'c3'],
+    "validAnswers": [
+      [
+        "C",
+        "A",
+        "B"
+      ]
     ],
-    explanation:
-      'Uang awal Rp100 ribu dikurangi belanja 3 × Rp25 ribu (c2 atau c4) menyisakan kembalian Rp25 ribu.',
+    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Manakah 3 kartu yang membentuk cerita pembagian matematika yang benar? Susunlah secara berurutan!."
   },
   {
-    id: 'q-3-06',
-    levelId: 'lvl-3',
-    order: 6,
-    grade: 4,
-    difficulty: 'sulit',
-    operationType: 'campuran',
-    title: 'Sisa Jeruk Dibagi ke Keranjang',
-    instruction: DEFAULT_INSTRUCTION,
-    targetEquation: '(80 - 20) ÷ 5 = 12',
-    requiredCards: 3,
-    points: 200,
-    cards: [
-      { id: 'c1', text: 'Pedagang memiliki 80 buah jeruk, lalu 20 buah sudah terjual.', role: 'existence' },
-      { id: 'c2', text: 'Sisa jeruk dimasukkan sama banyak ke dalam 5 keranjang kecil.', role: 'relation' },
-      { id: 'c3', text: 'Berapa buah jeruk yang ada di setiap keranjang kecil?', role: 'question' },
-      { id: 'c4', text: 'Sisa jeruk dibagikan sama rata kepada 5 karyawannya.', role: 'relation' },
-      { id: 'c5', text: 'Pedagang menambahkan 5 keranjang jeruk baru.', role: 'distractor' },
+    "id": "q-24",
+    "dbId": 24,
+    "levelId": "lvl-3",
+    "order": 4,
+    "grade": 4,
+    "difficulty": "sulit",
+    "operationType": "campuran",
+    "title": "Soal 4 (Level 3)",
+    "instruction": "Hasil akhirnya adalah 24. Temukan dan susunlah cerita yang menghasilkan angka 24! (Ada lebih dari satu cerita yang benar)",
+    "targetEquation": "Hasil akhirnya adalah 24. Temukan dan susunlah cerita yang menghasilkan angka 24!",
+    "requiredCards": 3,
+    "points": 200,
+    "cards": [
+      {
+        "id": "A",
+        "text": "Ada 4 keranjang rotan yang masing-masing berisi 6 buah apel.",
+        "role": "story"
+      },
+      {
+        "id": "B",
+        "text": "Semua apel dari keranjang rotan itu digabung ke dalam satu wadah.",
+        "role": "story"
+      },
+      {
+        "id": "C",
+        "text": "Ada 72 buah apel yang dibagikan sama rata kepada 3 pedagang buah.",
+        "role": "story"
+      },
+      {
+        "id": "D",
+        "text": "Setiap pedagang menghitung jumlah apel yang baru mereka terima.",
+        "role": "story"
+      },
+      {
+        "id": "E",
+        "text": "Hasil hitungan menunjukkan jumlah tepat 24 buah apel.",
+        "role": "conclusion"
+      },
+      {
+        "id": "F",
+        "text": "Hasil hitungan menunjukkan jumlah tepat 28 buah apel.",
+        "role": "distractor"
+      }
     ],
-    validAnswers: [
-      ['c1', 'c2', 'c3'],
-      ['c1', 'c4', 'c3'],
+    "validAnswers": [
+      [
+        "A",
+        "B",
+        "E"
+      ],
+      [
+        "C",
+        "D",
+        "E"
+      ]
     ],
-    explanation:
-      'Sisa jeruk (80 - 20 = 60) dibagi merata ke 5 keranjang (c2) atau 5 karyawan (c4) menghasilkan 12 buah jeruk.',
+    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Hasil akhirnya adalah 24. Temukan dan susunlah cerita yang menghasilkan angka 24!."
   },
   {
-    id: 'q-3-07',
-    levelId: 'lvl-3',
-    order: 7,
-    grade: 4,
-    difficulty: 'sulit',
-    operationType: 'campuran',
-    title: 'Peserta Lomba Pramuka',
-    instruction: DEFAULT_INSTRUCTION,
-    targetEquation: '(6 × 8) + (4 × 8) = 80',
-    requiredCards: 3,
-    points: 200,
-    cards: [
-      { id: 'c1', text: 'Ada 6 regu putra yang masing-masing beranggotakan 8 siswa.', role: 'existence' },
-      { id: 'c2', text: 'Ada 4 regu putri yang masing-masing beranggotakan 8 siswa.', role: 'existence' },
-      { id: 'c3', text: 'Berapa jumlah seluruh siswa peserta lomba pramuka tersebut?', role: 'question' },
-      { id: 'c4', text: 'Berapa total anggota dari semua regu putra dan putri?', role: 'question' },
-      { id: 'c5', text: 'Sebanyak 4 regu putri pulang lebih awal sebelum penutupan.', role: 'distractor' },
+    "id": "q-25",
+    "dbId": 25,
+    "levelId": "lvl-3",
+    "order": 5,
+    "grade": 4,
+    "difficulty": "sulit",
+    "operationType": "campuran",
+    "title": "Soal 5 (Level 3)",
+    "instruction": "Susunlah kartu-kartu berikut menjadi sebuah cerita pengurangan puluhan yang benar!",
+    "targetEquation": "Susunlah kartu-kartu berikut menjadi sebuah cerita pengurangan puluhan yang benar!",
+    "requiredCards": 3,
+    "points": 200,
+    "cards": [
+      {
+        "id": "A",
+        "text": "Pedagang balon membawa 85 balon gas ke alun-alun.",
+        "role": "story"
+      },
+      {
+        "id": "B",
+        "text": "Sebanyak 38 balon gas dibeli oleh anak-anak.",
+        "role": "story"
+      },
+      {
+        "id": "C",
+        "text": "Balon gas yang masih tersisa pada pedagang adalah 47 balon.",
+        "role": "conclusion"
+      },
+      {
+        "id": "D",
+        "text": "Pedagang meniup lagi 38 balon gas tambahan.",
+        "role": "distractor"
+      },
+      {
+        "id": "E",
+        "text": "Balon gas yang masih tersisa pada pedagang adalah 57 balon.",
+        "role": "distractor"
+      },
+      {
+        "id": "F",
+        "text": "Total balon pedagang sekarang menjadi 95 balon.",
+        "role": "distractor"
+      }
     ],
-    validAnswers: [
-      ['c1', 'c2', 'c3'],
-      ['c2', 'c1', 'c3'],
-      ['c1', 'c2', 'c4'],
-      ['c2', 'c1', 'c4'],
+    "validAnswers": [
+      [
+        "A",
+        "B",
+        "C"
+      ]
     ],
-    explanation:
-      'Gabungan (6 × 8) regu putra dan (4 × 8) regu putri dapat disusun dengan urutan c1-c2 atau c2-c1 dan pertanyaan c3 atau c4.',
+    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Susunlah kartu-kartu berikut menjadi sebuah cerita pengurangan puluhan yang benar!."
   },
   {
-    id: 'q-3-08',
-    levelId: 'lvl-3',
-    order: 8,
-    grade: 4,
-    difficulty: 'sulit',
-    operationType: 'campuran',
-    title: 'Distribusi Buku Paket Kelas 4',
-    instruction: DEFAULT_INSTRUCTION,
-    targetEquation: '(90 ÷ 3) + 15 = 45',
-    requiredCards: 3,
-    points: 200,
-    cards: [
-      { id: 'c1', text: 'Sebanyak 90 buku paket dibagi sama rata ke 3 kelas 4.', role: 'existence' },
-      { id: 'c2', text: 'Kelas 4A kemudian mendapat tambahan 15 buku paket cadangan.', role: 'relation' },
-      { id: 'c3', text: 'Berapa jumlah buku paket yang dimiliki kelas 4A sekarang?', role: 'question' },
-      { id: 'c4', text: 'Di lemari kelas 4A sebelumnya sudah tersedia 15 buku paket.', role: 'existence' },
-      { id: 'c5', text: 'Kelas 4A meminjamkan 15 buku paket ke kelas lain.', role: 'distractor' },
+    "id": "q-26",
+    "dbId": 26,
+    "levelId": "lvl-3",
+    "order": 6,
+    "grade": 4,
+    "difficulty": "sulit",
+    "operationType": "campuran",
+    "title": "Soal 6 (Level 3)",
+    "instruction": "Susunlah sebuah cerita matematika yang utuh dan benar dari pilihan kartu di bawah ini!",
+    "targetEquation": "Susunlah sebuah cerita matematika yang utuh dan benar dari pilihan kartu di bawah ini!",
+    "requiredCards": 3,
+    "points": 200,
+    "cards": [
+      {
+        "id": "A",
+        "text": "Setiap meja makan di kantin dapat ditempati oleh 14 siswa.",
+        "role": "story"
+      },
+      {
+        "id": "B",
+        "text": "Kantin sekolah memiliki 5 meja makan panjang yang terisi penuh.",
+        "role": "story"
+      },
+      {
+        "id": "C",
+        "text": "Total siswa yang sedang duduk di meja kantin adalah 70 orang.",
+        "role": "conclusion"
+      },
+      {
+        "id": "D",
+        "text": "Total siswa yang sedang duduk di meja kantin adalah 60 orang.",
+        "role": "distractor"
+      },
+      {
+        "id": "E",
+        "text": "Sebanyak 5 siswa selesai makan lalu kembali ke kelas.",
+        "role": "distractor"
+      },
+      {
+        "id": "F",
+        "text": "Sisa siswa di kantin sekarang adalah 9 orang.",
+        "role": "distractor"
+      }
     ],
-    validAnswers: [
-      ['c1', 'c2', 'c3'],
-      ['c1', 'c4', 'c3'],
-      ['c4', 'c1', 'c3'],
+    "validAnswers": [
+      [
+        "A",
+        "B",
+        "C"
+      ],
+      [
+        "B",
+        "A",
+        "C"
+      ]
     ],
-    explanation:
-      'Bagian awal tiap kelas adalah 90 ÷ 3 = 30 buku, lalu ditambah 15 buku (c2 atau c4) menjadi 45 buku.',
+    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Susunlah sebuah cerita matematika yang utuh dan benar dari pilihan kartu di bawah ini!."
   },
   {
-    id: 'q-3-09',
-    levelId: 'lvl-3',
-    order: 9,
-    grade: 4,
-    difficulty: 'sulit',
-    operationType: 'campuran',
-    title: 'Hasil Panen Beras Pak Dedi',
-    instruction: DEFAULT_INSTRUCTION,
-    targetEquation: '(7 × 20) - 40 = 100',
-    requiredCards: 3,
-    points: 200,
-    cards: [
-      { id: 'c1', text: 'Pak Dedi memanen 7 karung beras dengan berat 20 kg tiap karung.', role: 'existence' },
-      { id: 'c2', text: 'Sebanyak 40 kg beras dijual Pak Dedi ke pasar induk.', role: 'relation' },
-      { id: 'c3', text: 'Berapa kilogram sisa beras yang dimiliki Pak Dedi sekarang?', role: 'question' },
-      { id: 'c4', text: 'Sebanyak 40 kg beras disumbangkan untuk warga sekitar.', role: 'relation' },
-      { id: 'c5', text: 'Pak Dedi membeli lagi 40 kg beras dari petani lain.', role: 'distractor' },
+    "id": "q-27",
+    "dbId": 27,
+    "levelId": "lvl-3",
+    "order": 7,
+    "grade": 4,
+    "difficulty": "sulit",
+    "operationType": "÷",
+    "title": "Soal 7 (Level 3)",
+    "instruction": "96 : 8 = ? Susunlah cerita pembagian beserta hasil akhirnya yang tepat!",
+    "targetEquation": "96 : 8 = ? Susunlah cerita pembagian beserta hasil akhirnya yang tepat!",
+    "requiredCards": 3,
+    "points": 200,
+    "cards": [
+      {
+        "id": "A",
+        "text": "Petani memanen 96 buah jeruk bali dari kebun.",
+        "role": "story"
+      },
+      {
+        "id": "B",
+        "text": "Jeruk-jeruk itu dimasukkan ke dalam 8 karung dengan isi sama banyak.",
+        "role": "story"
+      },
+      {
+        "id": "C",
+        "text": "Setiap karung berisi tepat 12 buah jeruk bali.",
+        "role": "conclusion"
+      },
+      {
+        "id": "D",
+        "text": "Setiap karung berisi tepat 14 buah jeruk bali.",
+        "role": "distractor"
+      },
+      {
+        "id": "E",
+        "text": "Petani menjual 8 buah jeruk bali di pinggir jalan.",
+        "role": "distractor"
+      },
+      {
+        "id": "F",
+        "text": "Sisa jeruk bali milik petani adalah 88 buah.",
+        "role": "distractor"
+      }
     ],
-    validAnswers: [
-      ['c1', 'c2', 'c3'],
-      ['c1', 'c4', 'c3'],
+    "validAnswers": [
+      [
+        "A",
+        "B",
+        "C"
+      ]
     ],
-    explanation:
-      'Total panen 7 × 20 kg = 140 kg dikurangi 40 kg (dijual c2 atau disumbangkan c4) menyisakan 100 kg.',
+    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 96 : 8 = ? Susunlah cerita pembagian beserta hasil akhirnya yang tepat!."
   },
   {
-    id: 'q-3-10',
-    levelId: 'lvl-3',
-    order: 10,
-    grade: 4,
-    difficulty: 'sulit',
-    operationType: 'campuran',
-    title: 'Bantuan Paket Sembako',
-    instruction: DEFAULT_INSTRUCTION,
-    targetEquation: '(48 + 32) ÷ 8 = 10',
-    requiredCards: 3,
-    points: 200,
-    cards: [
-      { id: 'c1', text: 'Sekolah mengumpulkan 48 bungkus mi instan dan 32 kaleng susu.', role: 'existence' },
-      { id: 'c2', text: 'Semua barang digabung dan dibagi sama banyak ke 8 keluarga.', role: 'relation' },
-      { id: 'c3', text: 'Berapa total barang yang diterima setiap keluarga?', role: 'question' },
-      { id: 'c4', text: 'Seluruh bantuan dimasukkan sama rata ke dalam 8 kardus paket.', role: 'relation' },
-      { id: 'c5', text: 'Sebanyak 8 bungkus mi instan belum sempat dikemas.', role: 'distractor' },
+    "id": "q-28",
+    "dbId": 28,
+    "levelId": "lvl-3",
+    "order": 8,
+    "grade": 4,
+    "difficulty": "sulit",
+    "operationType": "campuran",
+    "title": "Soal 8 (Level 3)",
+    "instruction": "Susunlah 3 kartu agar menjadi cerita yang menghasilkan angka 30! (Bisa cerita penjumlahan maupun pengurangan)",
+    "targetEquation": "Susunlah 3 kartu agar menjadi cerita yang menghasilkan angka 30!",
+    "requiredCards": 3,
+    "points": 200,
+    "cards": [
+      {
+        "id": "A",
+        "text": "Di rak atas terdapat 18 buku dongeng.",
+        "role": "story"
+      },
+      {
+        "id": "B",
+        "text": "Di rak bawah terdapat 12 buku dongeng.",
+        "role": "story"
+      },
+      {
+        "id": "C",
+        "text": "Mula-mula terdapat tumpukan 45 buku dongeng di meja guru.",
+        "role": "story"
+      },
+      {
+        "id": "D",
+        "text": "Siswa kelas 4 meminjam 15 buku dongeng dari meja tersebut.",
+        "role": "story"
+      },
+      {
+        "id": "E",
+        "text": "Jumlah buku dongeng yang dihitung sekarang adalah 30 buku.",
+        "role": "conclusion"
+      },
+      {
+        "id": "F",
+        "text": "Jumlah buku dongeng yang dihitung sekarang adalah 25 buku.",
+        "role": "distractor"
+      }
     ],
-    validAnswers: [
-      ['c1', 'c2', 'c3'],
-      ['c1', 'c4', 'c3'],
+    "validAnswers": [
+      [
+        "A",
+        "B",
+        "E"
+      ],
+      [
+        "B",
+        "A",
+        "E"
+      ],
+      [
+        "C",
+        "D",
+        "E"
+      ]
     ],
-    explanation:
-      'Total 48 + 32 = 80 barang dibagi rata ke 8 keluarga (c2) atau 8 kardus (c4) menghasilkan 10 barang per penerima/kardus.',
+    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Susunlah 3 kartu agar menjadi cerita yang menghasilkan angka 30!."
   },
+  {
+    "id": "q-29",
+    "dbId": 29,
+    "levelId": "lvl-3",
+    "order": 9,
+    "grade": 4,
+    "difficulty": "sulit",
+    "operationType": "campuran",
+    "title": "Soal 9 (Level 3)",
+    "instruction": "Pilih dan susunlah 3 kartu bebas sehingga menjadi cerita matematika yang perhitungannya tepat!",
+    "targetEquation": "Pilih dan susunlah 3 kartu bebas sehingga menjadi cerita matematika yang perhitungannya tepat!",
+    "requiredCards": 3,
+    "points": 200,
+    "cards": [
+      {
+        "id": "A",
+        "text": "Bus pertama membawa 46 siswa kelas 4 menuju museum.",
+        "role": "story"
+      },
+      {
+        "id": "B",
+        "text": "Bus kedua membawa 38 siswa kelas 4 menuju museum.",
+        "role": "story"
+      },
+      {
+        "id": "C",
+        "text": "Jumlah seluruh siswa di kedua bus tersebut adalah 84 orang.",
+        "role": "conclusion"
+      },
+      {
+        "id": "D",
+        "text": "Jumlah seluruh siswa di kedua bus tersebut adalah 74 orang.",
+        "role": "distractor"
+      },
+      {
+        "id": "E",
+        "text": "Selisih siswa di bus pertama dan kedua adalah 84 orang.",
+        "role": "distractor"
+      },
+      {
+        "id": "F",
+        "text": "Sebanyak 38 siswa turun dari bus pertama.",
+        "role": "distractor"
+      }
+    ],
+    "validAnswers": [
+      [
+        "A",
+        "B",
+        "C"
+      ],
+      [
+        "B",
+        "A",
+        "C"
+      ]
+    ],
+    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Pilih dan susunlah 3 kartu bebas sehingga menjadi cerita matematika yang perhitungannya tepat!."
+  },
+  {
+    "id": "q-30",
+    "dbId": 30,
+    "levelId": "lvl-3",
+    "order": 10,
+    "grade": 4,
+    "difficulty": "sulit",
+    "operationType": "campuran",
+    "title": "Soal 10 (Level 3)",
+    "instruction": "Tantangan Terakhir! Susunlah 3 kartu di bawah ini menjadi cerita perkalian atau pembagian yang bernilai benar!",
+    "targetEquation": "Tantangan Terakhir! Susunlah 3 kartu di bawah ini menjadi cerita perkalian atau pembagian yang bernilai benar!",
+    "requiredCards": 3,
+    "points": 200,
+    "cards": [
+      {
+        "id": "A",
+        "text": "Ibu membeli 3 pak buku gambar untuk lomba mewarnai.",
+        "role": "story"
+      },
+      {
+        "id": "B",
+        "text": "Setiap pak berisi 12 buku gambar.",
+        "role": "story"
+      },
+      {
+        "id": "C",
+        "text": "Di meja lain, ada 72 buku gambar yang dibagi rata ke dalam 2 tumpukan.",
+        "role": "story"
+      },
+      {
+        "id": "D",
+        "text": "Panitia menghitung jumlah buku gambar pada satu tumpukan tersebut.",
+        "role": "story"
+      },
+      {
+        "id": "E",
+        "text": "Hasil perhitungan menunjukkan jumlah tepat 36 buku gambar.",
+        "role": "conclusion"
+      },
+      {
+        "id": "F",
+        "text": "Hasil perhitungan menunjukkan jumlah tepat 32 buku gambar.",
+        "role": "distractor"
+      }
+    ],
+    "validAnswers": [
+      [
+        "A",
+        "B",
+        "E"
+      ],
+      [
+        "B",
+        "A",
+        "E"
+      ],
+      [
+        "C",
+        "D",
+        "E"
+      ]
+    ],
+    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Tantangan Terakhir! Susunlah 3 kartu di bawah ini menjadi cerita perkalian atau pembagian yang bernilai benar!."
+  }
 ];
 
 module.exports = { questionsSeed };

@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { store } = require('../data/store');
+const { repository } = require('../data/repository');
 const { AppError } = require('../utils/errors');
 
 /**
@@ -7,7 +7,7 @@ const { AppError } = require('../utils/errors');
  * agar tidak bocor di response API.
  * Guru ('teacher') mendapatkan data lengkap termasuk validAnswers untuk manajemen soal.
  */
-function formatQuestionForRole(question, user = null) {
+function formatQuestionForRole(question, user = null, userAttempts = []) {
   const isTeacher = user && user.role === 'teacher';
   if (isTeacher) {
     return {
@@ -33,23 +33,29 @@ function formatQuestionForRole(question, user = null) {
   };
 
   if (user && user.role === 'student') {
-    const userAttempts = store.attempts.filter(
-      (a) => a.userId === user.id && a.questionId === question.id
-    );
-    base.isAttempted = userAttempts.length > 0;
-    base.isSolved = userAttempts.some((a) => a.isCorrect);
+    const qAttempts = userAttempts.filter((a) => a.questionId === question.id);
+    base.isAttempted = qAttempts.length > 0;
+    base.isSolved = qAttempts.some((a) => a.isCorrect);
   }
 
   return base;
 }
 
-function validateQuestionPayload({ levelId, title, targetEquation, cards, validAnswers, requiredCards = 3 }) {
-  if (!levelId || !title || !targetEquation) {
-    throw new AppError('levelId, title, dan targetEquation wajib diisi.', 400);
+async function validateQuestionPayload({
+  levelId,
+  title,
+  instruction,
+  targetEquation,
+  cards,
+  validAnswers,
+  requiredCards = 3,
+}) {
+  if (!levelId || (!title && !instruction && !targetEquation)) {
+    throw new AppError('levelId dan pertanyaan/persamaan soal wajib diisi.', 400);
   }
 
-  const levelExists = store.levels.some((l) => l.id === levelId);
-  if (!levelExists) {
+  const level = await repository.findLevelById(levelId);
+  if (!level) {
     throw new AppError(`Level dengan id '${levelId}' tidak ditemukan.`, 404);
   }
 
@@ -85,17 +91,13 @@ function validateQuestionPayload({ levelId, title, targetEquation, cards, validA
       }
     }
   }
+
+  return level;
 }
 
-function listQuestions({ levelId, grade, operationType, difficulty, user = null } = {}) {
-  let list = [...store.questions];
+async function listQuestions({ levelId, grade, operationType, difficulty, user = null } = {}) {
+  let list = await repository.listQuestions({ levelId, grade });
 
-  if (levelId) {
-    list = list.filter((q) => q.levelId === levelId);
-  }
-  if (grade !== undefined && grade !== null && grade !== '') {
-    list = list.filter((q) => q.grade === Number(grade));
-  }
   if (operationType) {
     list = list.filter((q) => q.operationType === operationType);
   }
@@ -105,66 +107,82 @@ function listQuestions({ levelId, grade, operationType, difficulty, user = null 
 
   list.sort((a, b) => {
     if (a.levelId !== b.levelId) return a.levelId.localeCompare(b.levelId);
-    return a.order - b.order;
+    return (a.order || 0) - (b.order || 0);
   });
 
-  return list.map((q) => formatQuestionForRole(q, user));
+  const userAttempts =
+    user && user.role === 'student' ? await repository.listAttempts({ userId: user.id }) : [];
+
+  return list.map((q) => formatQuestionForRole(q, user, userAttempts));
 }
 
-function getQuestionById(questionId, user = null) {
-  const question = store.questions.find((q) => q.id === questionId);
+async function getQuestionById(questionId, user = null) {
+  const question = await repository.findQuestionById(questionId);
   if (!question) {
     throw new AppError(`Soal dengan id '${questionId}' tidak ditemukan.`, 404);
   }
-  return formatQuestionForRole(question, user);
+  const userAttempts =
+    user && user.role === 'student'
+      ? await repository.listAttempts({ userId: user.id, questionId })
+      : [];
+  return formatQuestionForRole(question, user, userAttempts);
 }
 
-function createQuestion(payload) {
+async function createQuestion(payload) {
   const requiredCards = Number(payload.requiredCards || 3);
-  validateQuestionPayload({ ...payload, requiredCards });
+  const level = await validateQuestionPayload({ ...payload, requiredCards });
 
-  const level = store.levels.find((l) => l.id === payload.levelId);
-  const existingInLevel = store.questions.filter((q) => q.levelId === payload.levelId);
+  const existingInLevel = await repository.listQuestions({ levelId: payload.levelId });
+  const promptText = String(payload.instruction || payload.targetEquation || payload.title || '').trim();
+  const shortEq = String(payload.targetEquation || promptText).trim();
+
+  const usedInValid = new Set((payload.validAnswers || []).flat());
+  const finalCards = new Set((payload.validAnswers || []).map((seq) => seq[seq.length - 1]));
 
   const newQuestion = {
     id: `q-${crypto.randomBytes(4).toString('hex')}`,
     levelId: payload.levelId,
     order: payload.order ? Number(payload.order) : existingInLevel.length + 1,
     grade: payload.grade ? Number(payload.grade) : level.targetGrade,
-    title: payload.title.trim(),
-    instruction:
-      payload.instruction ||
-      'Pilih dan susun 3 kartu kalimat menjadi soal cerita yang tepat untuk persamaan matematika berikut.',
-    targetEquation: payload.targetEquation.trim(),
+    difficulty: payload.difficulty || level.difficulty || 'mudah',
+    operationType: payload.operationType || 'campuran',
+    title: String(payload.title || `Soal ${existingInLevel.length + 1}`).trim(),
+    instruction: promptText,
+    targetEquation: shortEq,
     requiredCards,
     points: payload.points ? Number(payload.points) : level.pointsPerQuestion,
-    cards: payload.cards.map((c) => ({
-      id: String(c.id).trim(),
-      text: String(c.text).trim(),
-      role: c.role || 'existence',
-    })),
+    cards: payload.cards.map((c) => {
+      let inferredRole = 'distractor';
+      if (finalCards.has(c.id)) inferredRole = 'conclusion';
+      else if (usedInValid.has(c.id)) inferredRole = 'story';
+      return {
+        id: String(c.id).trim(),
+        text: String(c.text).trim(),
+        role: c.role || inferredRole,
+      };
+    }),
     validAnswers: payload.validAnswers,
-    explanation: (payload.explanation || '').trim(),
+    explanation: String(payload.explanation || '').trim(),
     createdAt: new Date().toISOString(),
   };
 
-  store.questions.push(newQuestion);
-  store.save();
-  return { ...newQuestion, totalValidAnswers: newQuestion.validAnswers.length };
+  const created = await repository.createQuestion(newQuestion);
+  return { ...created, totalValidAnswers: created.validAnswers.length };
 }
 
-function updateQuestion(questionId, payload) {
-  const index = store.questions.findIndex((q) => q.id === questionId);
-  if (index === -1) {
+async function updateQuestion(questionId, payload) {
+  const current = await repository.findQuestionById(questionId);
+  if (!current) {
     throw new AppError(`Soal dengan id '${questionId}' tidak ditemukan.`, 404);
   }
 
-  const current = store.questions[index];
   const merged = {
     ...current,
     ...(payload.levelId !== undefined && { levelId: payload.levelId }),
     ...(payload.order !== undefined && { order: Number(payload.order) }),
     ...(payload.grade !== undefined && { grade: Number(payload.grade) }),
+    ...(payload.difficulty !== undefined && { difficulty: payload.difficulty }),
+    ...(payload.operationType !== undefined && { operationType: payload.operationType }),
     ...(payload.title !== undefined && { title: String(payload.title).trim() }),
     ...(payload.instruction !== undefined && { instruction: String(payload.instruction).trim() }),
     ...(payload.targetEquation !== undefined && {
@@ -175,25 +193,20 @@ function updateQuestion(questionId, payload) {
     ...(payload.cards !== undefined && { cards: payload.cards }),
     ...(payload.validAnswers !== undefined && { validAnswers: payload.validAnswers }),
     ...(payload.explanation !== undefined && { explanation: String(payload.explanation).trim() }),
-    updatedAt: new Date().toISOString(),
   };
 
-  validateQuestionPayload(merged);
+  await validateQuestionPayload(merged);
 
-  store.questions[index] = merged;
-  store.save();
-  return { ...merged, totalValidAnswers: merged.validAnswers.length };
+  const updated = await repository.updateQuestion(questionId, merged);
+  return { ...updated, totalValidAnswers: updated.validAnswers.length };
 }
 
-function deleteQuestion(questionId) {
-  const index = store.questions.findIndex((q) => q.id === questionId);
-  if (index === -1) {
+async function deleteQuestion(questionId) {
+  const current = await repository.findQuestionById(questionId);
+  if (!current) {
     throw new AppError(`Soal dengan id '${questionId}' tidak ditemukan.`, 404);
   }
-
-  const [removed] = store.questions.splice(index, 1);
-  store.save();
-  return removed;
+  return repository.deleteQuestion(questionId);
 }
 
 module.exports = {

@@ -48,6 +48,16 @@ function verifyToken(token) {
   if (parts.length !== 3) return null;
 
   const [encodedHeader, encodedPayload, signature] = parts;
+
+  try {
+    const header = JSON.parse(base64UrlDecode(encodedHeader));
+    if (!header || header.alg !== 'HS256' || header.typ !== 'JWT') {
+      return null;
+    }
+  } catch {
+    return null;
+  }
+
   const expectedSig = crypto
     .createHmac('sha256', config.tokenSecret)
     .update(`${encodedHeader}.${encodedPayload}`)
@@ -64,6 +74,9 @@ function verifyToken(token) {
 
   try {
     const payload = JSON.parse(base64UrlDecode(encodedPayload));
+    if (!payload || !payload.sub || !payload.role) {
+      return null;
+    }
     if (payload.exp && payload.exp < Math.floor(Date.now() / 1000)) {
       return null;
     }

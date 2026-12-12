@@ -1,245 +1,291 @@
-
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-
-const rankings = [
-  { rank: 1, name: "Nadia Putri", className: "4A", score: 500 },
-  { rank: 2, name: "Andi Pratama", className: "4A", score: 400 },
-  { rank: 3, name: "Siswa Latihan", className: "4A", score: 300 },
-];
-
-const questionResults = [
-  { question: "Soal 1", result: "Benar", score: 100 },
-  { question: "Soal 2", result: "Benar", score: 100 },
-  { question: "Soal 3", result: "Salah", score: 0 },
-  { question: "Soal 4", result: "Benar", score: 100 },
-  { question: "Soal 5", result: "Benar", score: 100 },
-];
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import NotebookLayout from '../components/NotebookLayout';
+import { useAuth } from '../context/AuthContext';
+import { api } from '../services/api';
+import {
+  getLeaderboardCache,
+  mergeOfflineQueueIntoLeaderboard,
+  saveLeaderboardCache,
+} from '../services/offlineSync';
 
 export default function Leaderboard() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { user, isOnline, setIsOnline } = useAuth();
 
-  const [soundOn, setSoundOn] = useState(true);
+  const sessionSummary = location.state?.sessionSummary || null;
+
+  const [classFilter, setClassFilter] = useState('');
+  const [levelFilter, setLevelFilter] = useState('');
+  const [rankings, setRankings] = useState([]);
+  const [snapshotAt, setSnapshotAt] = useState('');
+  const [fromCache, setFromCache] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [showSummary, setShowSummary] = useState(false);
 
-  const totalScore = 400;
-  const correctAnswers = 4;
-  const totalQuestions = 5;
+  useEffect(() => {
+    let active = true;
+
+    async function loadLeaderboard() {
+      setLoading(true);
+      const filters = { grade: 4, className: classFilter, levelId: levelFilter };
+      const cached = getLeaderboardCache(filters);
+
+      try {
+        const res = await api.getLeaderboard({
+          grade: 4,
+          className: classFilter,
+          levelId: levelFilter,
+          limit: 50,
+          etag: cached?.etag || null,
+        });
+        if (!active) return;
+        setIsOnline(true);
+
+        const snapshot = res.notModified && cached ? cached : res.data;
+        if (!res.notModified && res.data) {
+          saveLeaderboardCache(filters, res.data, res.etag);
+        }
+
+        const merged = mergeOfflineQueueIntoLeaderboard(snapshot?.rankings || [], user);
+        setRankings(merged);
+        setSnapshotAt(snapshot?.snapshotAt || new Date().toISOString());
+        setFromCache(false);
+      } catch {
+        if (!active) return;
+        setIsOnline(false);
+        if (cached) {
+          const merged = mergeOfflineQueueIntoLeaderboard(cached.rankings || [], user);
+          setRankings(merged);
+          setSnapshotAt(cached.snapshotAt || cached.cachedAt || '');
+          setFromCache(true);
+        } else {
+          setRankings(mergeOfflineQueueIntoLeaderboard([], user));
+          setFromCache(true);
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    loadLeaderboard();
+    return () => {
+      active = false;
+    };
+  }, [classFilter, levelFilter, user, setIsOnline]);
 
   return (
-    <main className="relative min-h-screen w-full overflow-x-hidden bg-[#FAF5EA] px-4 py-[22px] md:px-7">
+    <NotebookLayout
+      extraNav={
+        user?.role === 'student' ? (
+          <button
+            type="button"
+            onClick={() => navigate('/student')}
+            className="cursor-pointer rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3.5 py-2.5 font-nunito text-sm font-extrabold text-[#24201C] shadow-[0_3px_0_0_#DDD0B8] transition hover:-translate-y-0.5"
+          >
+            ← Pilih Level
+          </button>
+        ) : null
+      }
+    >
+      <section className="mx-auto flex w-full max-w-[880px] flex-col items-center gap-5">
+        {/* Ringkasan Sesi bila baru menyelesaikan level */}
+        {sessionSummary && (
+          <>
+            <div className="flex w-full flex-col items-center gap-2.5 text-center">
+              <div
+                className="flex h-[126px] w-[126px] flex-col items-center justify-center gap-1 rounded-[24px] border-2 border-dashed border-[#7A6E5D] bg-[#F2E9D8]"
+                aria-label="Slot aset piala hasil"
+              >
+                <span className="font-fredoka text-base font-bold text-[#24201C]">Aset Piala</span>
+                <span className="font-nunito text-[11px] font-bold text-[#595147]">
+                  Manual Asset
+                </span>
+              </div>
 
-      {/* BACKGROUND DECORATION */}
-      <div
-        className="pointer-events-none absolute bottom-0 left-0 right-0 top-0 opacity-40"
-        style={{
-          backgroundImage:
-            "linear-gradient(to bottom, transparent 27px, #1D63B8 28px)",
-          backgroundSize: "100% 28px",
-        }}
-      />
-
-      <div className="pointer-events-none absolute bottom-0 left-[39px] top-0 border-l border-[#C23B2B] opacity-30" />
-
-      <div className="relative mx-auto flex w-full max-w-[1120px] flex-col gap-[22px]">
-
-        {/* HEADER */}
-        <header className="flex w-full items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-[38px] w-[38px] items-center justify-center rounded-xl border-2 border-[#24201C] bg-[#1D63B8] text-xl font-bold text-white">
-              m
-            </div>
-
-            <p className="font-fredoka text-[26px] font-bold tracking-tight text-[#1D63B8]">
-              monsakun.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setSoundOn(!soundOn)}
-              className="rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3.5 py-2.5 font-nunito text-sm font-extrabold shadow-[0_3px_0_0_#DDD0B8]"
-            >
-              {soundOn ? "🔊 Suara" : "🔇 Suara"}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => navigate("/")}
-              className="rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-[18px] py-3 font-nunito text-sm font-extrabold shadow-[0_3px_0_0_#DDD0B8]"
-            >
-              Keluar
-            </button>
-          </div>
-        </header>
-
-        {/* RESULT CONTENT */}
-        <section className="mx-auto flex w-full max-w-[880px] flex-col items-center gap-5">
-
-          {/* TROPHY AND GREETING */}
-          <div className="flex w-full flex-col items-center gap-2.5 text-center">
-
-            <div className="flex h-[132px] w-[132px] flex-col items-center justify-center gap-2 rounded-[14px] border-2 border-dashed border-[#7A6E5D] bg-[#F2E9D8]">
-              <span className="text-5xl" role="img" aria-label="Piala">
-                🏆
-              </span>
-
-              <span className="font-fredoka text-base font-bold text-[#24201C]">
-                Hebat!
-              </span>
-            </div>
-
-            <h1 className="bg-gradient-to-r from-[#1D63B8] to-[#4D90D4] bg-clip-text font-fredoka text-3xl font-bold text-transparent md:text-[44px]">
-              Hebat, Andi Pratama!
-            </h1>
-
-            <p className="font-nunito text-[15px] font-bold text-[#595147]">
-              Kamu sudah menyelesaikan semua soal cerita hari ini!
-            </p>
-          </div>
-
-          {/* SCORE CARDS */}
-          <div className="grid w-full max-w-[520px] grid-cols-2 gap-4">
-
-            <div className="flex flex-col items-center gap-1 rounded-[20px] border-2 border-[#DDD0B8] bg-[#FFFDF8] px-4 py-5 shadow-[0_5px_0_0_#DDD0B8]">
-              <p className="font-nunito text-sm font-extrabold text-[#595147]">
-                Skor Akhir
-              </p>
-
-              <p className="bg-gradient-to-r from-[#144B8E] to-[#4D90D4] bg-clip-text font-fredoka text-[38px] font-bold text-transparent">
-                {totalScore}
-              </p>
-
-              <p className="font-nunito text-[13px] font-extrabold text-[#595147]">
-                poin
+              <h1 className="font-fredoka text-3xl font-bold text-[#1D63B8] md:text-[42px]">
+                Hebat, {user?.name || 'Teman'}!
+              </h1>
+              <p className="font-nunito text-[15px] font-bold text-[#595147]">
+                Kamu baru saja menyelesaikan tantangan pada sesi ini!
               </p>
             </div>
 
-            <div className="flex flex-col items-center gap-1 rounded-[20px] border-2 border-[#DDD0B8] bg-[#FFFDF8] px-4 py-5 shadow-[0_5px_0_0_#DDD0B8]">
-              <p className="font-nunito text-sm font-extrabold text-[#595147]">
-                Jawaban Benar
-              </p>
+            <div className="grid w-full max-w-[520px] grid-cols-2 gap-4">
+              <div className="flex flex-col items-center gap-1 rounded-[20px] border-2 border-[#DDD0B8] bg-[#FFFDF8] px-4 py-5 shadow-[0_5px_0_0_#DDD0B8]">
+                <p className="font-nunito text-sm font-extrabold text-[#595147]">Skor Sesi</p>
+                <p className="font-fredoka text-[38px] font-bold text-[#1D63B8]">
+                  {sessionSummary.score}
+                </p>
+                <p className="font-nunito text-[13px] font-extrabold text-[#595147]">poin</p>
+              </div>
 
-              <p className="bg-gradient-to-r from-[#144B8E] to-[#4D90D4] bg-clip-text font-fredoka text-[38px] font-bold text-transparent">
-                {correctAnswers}/{totalQuestions}
-              </p>
-
-              <p className="font-nunito text-[13px] font-extrabold text-[#595147]">
-                soal
-              </p>
+              <div className="flex flex-col items-center gap-1 rounded-[20px] border-2 border-[#DDD0B8] bg-[#FFFDF8] px-4 py-5 shadow-[0_5px_0_0_#DDD0B8]">
+                <p className="font-nunito text-sm font-extrabold text-[#595147]">Jawaban Benar</p>
+                <p className="font-fredoka text-[38px] font-bold text-[#1D63B8]">
+                  {sessionSummary.correctCount}/{sessionSummary.totalQuestions}
+                </p>
+                <p className="font-nunito text-[13px] font-extrabold text-[#595147]">soal</p>
+              </div>
             </div>
-          </div>
 
-          {/* LEADERBOARD */}
-          <div className="flex w-full flex-col gap-3.5 rounded-[20px] border-2 border-[#DDD0B8] bg-[#FFFDF8] px-4 py-6 shadow-[0_5px_0_0_#DDD0B8] md:px-7">
+            {showSummary && (
+              <div className="w-full rounded-[20px] border-2 border-[#DDD0B8] bg-[#FFFDF8] p-5 shadow-[0_5px_0_0_#DDD0B8] md:p-7">
+                <h2 className="mb-4 font-fredoka text-xl font-bold text-[#24201C]">
+                  Ringkasan Jawaban
+                </h2>
+                <div className="flex flex-col gap-3">
+                  {(sessionSummary.reviews || []).map((item, idx) => (
+                    <div
+                      key={item.questionId || idx}
+                      className="flex flex-col gap-1.5 rounded-xl border border-[#DDD0B8] bg-[#F2E9D8] p-3.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-nunito text-sm font-extrabold text-[#24201C]">
+                          {idx + 1}. {item.prompt}
+                        </span>
+                        <span
+                          className={`font-nunito text-sm font-extrabold ${
+                            item.isCorrect ? 'text-[#237A45]' : 'text-[#C23B2B]'
+                          }`}
+                        >
+                          {item.isCorrect ? `Benar · +${item.scoreEarned} poin` : 'Belum tepat · 0 poin'}
+                        </span>
+                      </div>
+                      {item.correctAnswers?.length > 0 && (
+                        <p className="font-nunito text-xs font-bold text-[#595147]">
+                          Susunan benar: {item.correctAnswers[0].join(' → ')}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-fredoka text-xl font-bold text-[#24201C] md:text-[22px]">
-                Papan Peringkat Kelas
+        {/* Papan Peringkat Kelas */}
+        <div className="flex w-full flex-col gap-4 rounded-[20px] border-2 border-[#DDD0B8] bg-[#FFFDF8] px-4 py-6 shadow-[0_5px_0_0_#DDD0B8] md:px-7">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-fredoka text-2xl font-bold text-[#24201C]">
+                Papan Peringkat Kelas 4 🏆
               </h2>
-
-              <span className="rounded-lg border border-[#1D63B8] bg-[#E6F1FC] px-[11px] py-[5px] font-nunito text-[13px] font-extrabold text-[#144B8E]">
-                Lokal (Contoh)
-              </span>
+              {snapshotAt && (
+                <p className="mt-0.5 font-nunito text-xs font-bold text-[#7A6E5D]">
+                  {fromCache || !isOnline ? 'Menampilkan cache offline · ' : ''}
+                  Diperbarui: {new Date(snapshotAt).toLocaleString('id-ID')}
+                </p>
+              )}
             </div>
 
-            <div className="flex flex-col gap-3">
-              {rankings.map((student) => {
-                const isCurrentStudent = student.name === "Andi Pratama";
+            <div className="flex flex-wrap gap-2">
+              <select
+                aria-label="Filter kelas"
+                value={classFilter}
+                onChange={(e) => setClassFilter(e.target.value)}
+                className="rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3 py-2 font-nunito text-xs font-extrabold text-[#24201C]"
+              >
+                <option value="">Semua Kelas</option>
+                <option value="4A">Kelas 4A</option>
+                <option value="4B">Kelas 4B</option>
+                <option value="4C">Kelas 4C</option>
+              </select>
+
+              <select
+                aria-label="Filter level"
+                value={levelFilter}
+                onChange={(e) => setLevelFilter(e.target.value)}
+                className="rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3 py-2 font-nunito text-xs font-extrabold text-[#24201C]"
+              >
+                <option value="">Semua Level</option>
+                <option value="lvl-1">Level 1 (Mudah)</option>
+                <option value="lvl-2">Level 2 (Sedang)</option>
+                <option value="lvl-3">Level 3 (Sulit)</option>
+              </select>
+            </div>
+          </div>
+
+          {loading ? (
+            <p className="py-6 text-center font-nunito text-sm font-bold text-[#595147]">
+              Memuat peringkat...
+            </p>
+          ) : rankings.length === 0 ? (
+            <p className="rounded-xl bg-[#F2E9D8] p-4 text-center font-nunito text-sm font-bold text-[#595147]">
+              Belum ada data peringkat untuk filter ini.
+            </p>
+          ) : (
+            <div className="flex flex-col gap-2.5">
+              {rankings.map((studentRow) => {
+                const isCurrent =
+                  user &&
+                  (studentRow.userId === user.id || studentRow.username === user.username);
 
                 return (
                   <div
-                    key={student.rank}
+                    key={studentRow.userId || studentRow.rank}
                     className={`flex items-center gap-3 overflow-hidden rounded-xl border-2 px-3.5 py-[11px] ${
-                      isCurrentStudent
-                        ? "border-[#1D63B8] bg-[#E6F1FC]"
-                        : "border-[#DDD0B8] bg-[#F2E9D8]"
+                      isCurrent
+                        ? 'border-[#1D63B8] bg-[#E6F1FC]'
+                        : 'border-[#DDD0B8] bg-[#F2E9D8]'
                     }`}
                   >
                     <div
                       className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] border-[1.5px] font-nunito text-sm font-extrabold ${
-                        student.rank === 1
-                          ? "border-[#24201C] bg-[#F5B82E] text-[#24201C]"
-                          : "border-[#DDD0B8] bg-[#FFFDF8] text-[#24201C]"
+                        studentRow.rank === 1
+                          ? 'border-[#24201C] bg-[#F5B82E] text-[#24201C]'
+                          : 'border-[#DDD0B8] bg-[#FFFDF8] text-[#24201C]'
                       }`}
                     >
-                      {student.rank}
+                      {studentRow.rank}
                     </div>
 
-                    <p className="min-w-0 flex-1 truncate font-nunito text-sm font-extrabold text-[#24201C] md:text-[15px]">
-                      {student.name} ({student.className})
-                    </p>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-nunito text-sm font-extrabold text-[#24201C] md:text-[15px]">
+                        {studentRow.name} ({studentRow.className}){' '}
+                        {isCurrent ? '· Kamu' : ''}
+                      </p>
+                      <p className="font-nunito text-xs font-bold text-[#595147]">
+                        Benar {studentRow.solvedQuestions} soal · Akurasi {studentRow.accuracyPercent}%
+                        {studentRow.hasPendingSync ? ' · Menunggu sinkronisasi' : ''}
+                      </p>
+                    </div>
 
                     <p className="shrink-0 font-nunito text-sm font-extrabold text-[#144B8E] md:text-[15px]">
-                      {student.score} poin
+                      {studentRow.totalScore} poin
                     </p>
                   </div>
                 );
               })}
             </div>
-          </div>
+          )}
+        </div>
 
-          {/* OPTIONAL SUMMARY */}
-          {showSummary && (
-            <div className="w-full rounded-[20px] border-2 border-[#DDD0B8] bg-[#FFFDF8] p-5 shadow-[0_5px_0_0_#DDD0B8] md:p-7">
-              <h2 className="mb-4 font-fredoka text-xl font-bold text-[#24201C]">
-                Ringkasan Jawaban
-              </h2>
-
-              <div className="flex flex-col gap-3">
-                {questionResults.map((item) => (
-                  <div
-                    key={item.question}
-                    className="flex items-center justify-between gap-3 rounded-xl bg-[#F2E9D8] p-3"
-                  >
-                    <span className="font-nunito text-sm font-extrabold text-[#24201C]">
-                      {item.question}
-                    </span>
-
-                    <span
-                      className={`font-nunito text-sm font-extrabold ${
-                        item.result === "Benar"
-                          ? "text-[#237A45]"
-                          : "text-[#C23B2B]"
-                      }`}
-                    >
-                      {item.result} · {item.score} poin
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
+        {/* Action Buttons */}
+        <div className="flex w-full flex-wrap justify-center gap-3">
+          {sessionSummary && (
+            <button
+              type="button"
+              onClick={() => setShowSummary((s) => !s)}
+              className="cursor-pointer rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-[18px] py-3 font-nunito text-sm font-extrabold text-[#24201C] shadow-[0_3px_0_0_#DDD0B8]"
+            >
+              {showSummary ? 'Tutup Ringkasan' : 'Lihat Ringkasan'}
+            </button>
           )}
 
-          {/* ACTION BUTTONS */}
-          <div className="flex w-full flex-wrap justify-center gap-3">
-
+          {user?.role === 'student' && (
             <button
               type="button"
-              onClick={() => setShowSummary(!showSummary)}
-              className="rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-[18px] py-3 font-nunito text-sm font-extrabold text-[#24201C] shadow-[0_3px_0_0_#DDD0B8]"
+              onClick={() => navigate('/student')}
+              className="cursor-pointer rounded-xl border-2 border-[#12417A] bg-gradient-to-r from-[#1D63B8] to-[#4D90D4] px-5 py-3 font-nunito text-[15px] font-extrabold text-white shadow-[0_4px_0_0_#12417A]"
             >
-              {showSummary ? "Tutup Ringkasan" : "Lihat Ringkasan"}
+              Pilih Level Lain →
             </button>
-
-            <button
-              type="button"
-              onClick={() => navigate("/")}
-              className="rounded-xl border-2 border-[#12417A] bg-gradient-to-r from-[#1D63B8] to-[#4D90D4] px-5 py-3 font-nunito text-[15px] font-extrabold text-white shadow-[0_4px_0_0_#12417A]"
-            >
-              Kembali ke Halaman Masuk
-            </button>
-          </div>
-        </section>
-
-        {/* FOOTER */}
-        <footer className="py-3 text-center">
-          <p className="font-nunito text-[13px] font-bold text-[#595147]">
-            Monsakun • Latihan Soal Cerita Matematika SD
-          </p>
-        </footer>
-      </div>
-    </main>
+          )}
+        </div>
+      </section>
+    </NotebookLayout>
   );
 }

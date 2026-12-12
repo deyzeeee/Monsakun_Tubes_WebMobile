@@ -1,8 +1,11 @@
 const crypto = require('crypto');
-const { store } = require('../data/store');
-const { hashPassword } = require('../data/seed/users.seed');
+const config = require('../config/env');
+const { repository } = require('../data/repository');
+const { hashPassword, verifyPassword } = require('../utils/password');
 const { signToken } = require('../utils/token');
 const { AppError } = require('../utils/errors');
+
+const USERNAME_REGEX = /^[a-zA-Z0-9_.-]{3,30}$/;
 
 function sanitizeUser(user) {
   return {
@@ -17,18 +20,25 @@ function sanitizeUser(user) {
   };
 }
 
-function login({ identifier, email, username, password }) {
-  const loginId = (identifier || email || username || '').trim().toLowerCase();
+async function login({ identifier, email, username, password }) {
+  const loginId = String(identifier || email || username || '').trim().toLowerCase();
   if (!loginId || !password) {
     throw new AppError('Email/username dan password wajib diisi.', 400);
   }
 
-  const user = store.users.find(
-    (u) => u.email.toLowerCase() === loginId || u.username.toLowerCase() === loginId
-  );
-
-  if (!user || user.passwordHash !== hashPassword(password)) {
+  const user = await repository.findUserByIdentifier(loginId);
+  if (!user) {
     throw new AppError('Email/username atau password salah.', 401);
+  }
+
+  const verification = verifyPassword(password, user.passwordHash);
+  if (!verification.valid) {
+    throw new AppError('Email/username atau password salah.', 401);
+  }
+
+  // Upgrade legacy plaintext/sha256 hash ke scrypt otomatis saat login berhasil
+  if (verification.needsRehash) {
+    await repository.updateUserPassword(user.id, user.role, hashPassword(password));
   }
 
   const token = signToken({
@@ -43,55 +53,90 @@ function login({ identifier, email, username, password }) {
   };
 }
 
-function registerStudent({ name, email, username, password, grade, className }) {
-  if (!name || !password || (!email && !username)) {
-    throw new AppError('Nama, password, dan email atau username wajib diisi.', 400);
+async function register({
+  name,
+  email,
+  username,
+  password,
+  role = 'student',
+  grade = 4,
+  className = '4A',
+  inviteCode = '',
+}) {
+  const cleanName = String(name || '').trim();
+  const cleanPassword = String(password || '');
+
+  if (cleanName.length < 2 || cleanName.length > 60) {
+    throw new AppError('Nama lengkap harus terdiri dari 2 hingga 60 karakter.', 400);
+  }
+  if (cleanPassword.length < 6) {
+    throw new AppError('Password minimal terdiri dari 6 karakter.', 400);
+  }
+  if (!username && !email) {
+    throw new AppError('Username atau email wajib diisi.', 400);
   }
 
-  const parsedGrade = Number(grade);
-  if (![4, 5, 6].includes(parsedGrade)) {
+  const normalizedUsername = String(username || email.split('@')[0]).trim().toLowerCase();
+  if (!USERNAME_REGEX.test(normalizedUsername)) {
+    throw new AppError(
+      'Username harus 3–30 karakter dan hanya boleh berisi huruf, angka, titik, garis bawah (_), atau tanda hubung (-).',
+      400
+    );
+  }
+
+  const targetRole = role === 'teacher' ? 'teacher' : 'student';
+
+  if (targetRole === 'teacher') {
+    if (!inviteCode || String(inviteCode).trim() !== config.teacherInviteCode) {
+      throw new AppError('Kode undangan guru tidak valid.', 403);
+    }
+  }
+
+  const parsedGrade = Number(grade) || 4;
+  if (targetRole === 'student' && ![4, 5, 6].includes(parsedGrade)) {
     throw new AppError('Kelas siswa harus berupa 4, 5, atau 6.', 400);
   }
 
-  const normalizedUsername = (username || email.split('@')[0]).trim().toLowerCase();
-  const normalizedEmail = (email || `${normalizedUsername}@siswa.monsakun.id`).trim().toLowerCase();
+  const normalizedEmail = String(
+    email || `${normalizedUsername}@${targetRole === 'teacher' ? 'monsakun.id' : 'siswa.monsakun.id'}`
+  )
+    .trim()
+    .toLowerCase();
 
-  const exists = store.users.some(
-    (u) => u.email.toLowerCase() === normalizedEmail || u.username.toLowerCase() === normalizedUsername
-  );
-  if (exists) {
+  const existingByUsername = await repository.findUserByIdentifier(normalizedUsername);
+  const existingByEmail = await repository.findUserByIdentifier(normalizedEmail);
+  if (existingByUsername || existingByEmail) {
     throw new AppError('Email atau username sudah terdaftar.', 409);
   }
 
-  const newUser = {
-    id: `usr-student-${crypto.randomBytes(4).toString('hex')}`,
-    name: name.trim(),
+  const newUserPayload = {
+    id: `${targetRole === 'teacher' ? 'teacher' : 'student'}-${crypto.randomBytes(4).toString('hex')}`,
+    name: cleanName,
     email: normalizedEmail,
     username: normalizedUsername,
-    passwordHash: hashPassword(password),
-    role: 'student',
-    grade: parsedGrade,
-    className: (className || `${parsedGrade}A`).trim(),
+    passwordHash: hashPassword(cleanPassword),
+    role: targetRole,
+    grade: targetRole === 'student' ? parsedGrade : null,
+    className: targetRole === 'student' ? String(className || `${parsedGrade}A`).trim() : 'Wali Kelas 4',
     createdAt: new Date().toISOString(),
   };
 
-  store.users.push(newUser);
-  store.save();
+  const created = await repository.createUser(newUserPayload);
 
   const token = signToken({
-    sub: newUser.id,
-    role: newUser.role,
-    name: newUser.name,
+    sub: created.id,
+    role: created.role,
+    name: created.name,
   });
 
   return {
     token,
-    user: sanitizeUser(newUser),
+    user: sanitizeUser(created),
   };
 }
 
-function getProfile(userId) {
-  const user = store.users.find((u) => u.id === userId);
+async function getProfile(userId) {
+  const user = await repository.findUserById(userId);
   if (!user) {
     throw new AppError('Pengguna tidak ditemukan.', 404);
   }
@@ -101,6 +146,7 @@ function getProfile(userId) {
 module.exports = {
   sanitizeUser,
   login,
-  registerStudent,
+  register,
+  registerStudent: register,
   getProfile,
 };

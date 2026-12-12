@@ -1,13 +1,19 @@
 const crypto = require('crypto');
-const { store } = require('../data/store');
+const { repository } = require('../data/repository');
 const { AppError } = require('../utils/errors');
+
+function formatCorrectAnswers(question) {
+  const cardMap = new Map(question.cards.map((c) => [c.id, c.text]));
+  return question.validAnswers.map((seq) =>
+    seq.map((cid) => cardMap.get(cid)).filter(Boolean)
+  );
+}
 
 /**
  * Evaluasi jawaban Monsakun (mendukung >1 jawaban benar / validAnswers)
- * dan menghasilkan feedback diagnostik bila susunan kartu belum tepat.
+ * dan menghasilkan feedback diagnostik berbasis validAnswers & struktur kartu.
  */
 function evaluateMonsakunAnswer(question, selectedCardIds) {
-  // 1. Cek kecocokan persis terhadap semua kemungkinan validAnswers
   const matchedAnswerIndex = question.validAnswers.findIndex(
     (validSeq) =>
       validSeq.length === selectedCardIds.length &&
@@ -23,40 +29,39 @@ function evaluateMonsakunAnswer(question, selectedCardIds) {
     };
   }
 
-  // 2. Diagnosis kesalahan ala Monsakun
+  // Diagnosis berbasis validAnswers (berlaku baik dengan maupun tanpa kolom role)
   const cardMap = new Map(question.cards.map((c) => [c.id, c]));
-  const selectedCards = selectedCardIds.map((id) => cardMap.get(id)).filter(Boolean);
+  const usedInAnyValid = new Set(question.validAnswers.flat());
+  const selectedSet = new Set(selectedCardIds);
 
-  // Cek apakah mengandung kartu pengecoh (distractor)
-  const hasDistractor = selectedCards.some((c) => c.role === 'distractor');
+  // 1. Cek kartu pengecoh (distractor)
+  const hasDistractor = selectedCardIds.some((cid) => {
+    const card = cardMap.get(cid);
+    return (card && card.role === 'distractor') || !usedInAnyValid.has(cid);
+  });
   if (hasDistractor) {
     return {
       isCorrect: false,
       matchedAnswerIndex: -1,
       diagnosis: 'CONTAINS_DISTRACTOR',
       feedback:
-        'Ada kartu kalimat pengecoh yang tidak sesuai dengan operasi pada persamaan target. Coba ganti kartu tersebut!',
+        'Ada kartu kalimat pengecoh yang tidak sesuai dengan soal cerita. Coba ganti kartu tersebut!',
     };
   }
 
-  // Cek apakah kartu pertanyaan tidak berada di slot terakhir
-  const lastCard = selectedCards[selectedCards.length - 1];
-  const hasQuestionCard = selectedCards.some((c) => c.role === 'question');
-  if (!hasQuestionCard) {
-    return {
-      isCorrect: false,
-      matchedAnswerIndex: -1,
-      diagnosis: 'MISSING_QUESTION_CARD',
-      feedback: 'Soal cerita harus memiliki kartu kalimat pertanyaan (biasanya di urutan terakhir).',
-    };
-  }
-  if (lastCard && lastCard.role !== 'question') {
+  // 2. Cek apakah himpunan kartu sudah benar namun urutannya tertukar
+  const sameCardSetWrongOrder = question.validAnswers.some(
+    (validSeq) =>
+      validSeq.length === selectedCardIds.length &&
+      validSeq.every((cid) => selectedSet.has(cid))
+  );
+  if (sameCardSetWrongOrder) {
     return {
       isCorrect: false,
       matchedAnswerIndex: -1,
       diagnosis: 'WRONG_CARD_ORDER',
       feedback:
-        'Kartu yang kamu pilih sudah cukup tepat, tetapi letakkan kartu kalimat pertanyaan di urutan paling akhir.',
+        'Kartu yang kamu pilih sudah tepat, tetapi urutannya masih tertukar. Periksa kembali alur awal, tengah, dan akhir cerita!',
     };
   }
 
@@ -69,7 +74,7 @@ function evaluateMonsakunAnswer(question, selectedCardIds) {
   };
 }
 
-function submitAnswer(
+async function submitAnswer(
   user,
   { questionId, selectedCardIds, durationSeconds = 0, clientAttemptId = null, submittedAt = null }
 ) {
@@ -77,42 +82,37 @@ function submitAnswer(
     throw new AppError('questionId dan selectedCardIds (array) wajib diisi.', 400);
   }
 
-  // Idempotensi untuk sinkronisasi offline: jika clientAttemptId sudah pernah masuk, jangan duplikasi
+  const question = await repository.findQuestionById(questionId);
+  if (!question) {
+    throw new AppError(`Soal dengan id '${questionId}' tidak ditemukan.`, 404);
+  }
+
+  // Idempotensi untuk sinkronisasi offline: jika clientAttemptId sudah pernah masuk, kembalikan hasil tersimpan
   if (clientAttemptId) {
-    const existing = store.attempts.find(
-      (a) => a.userId === user.id && a.clientAttemptId === clientAttemptId
-    );
+    const existing = await repository.findAttemptByClientId(user.id, clientAttemptId);
     if (existing) {
-      const q = store.questions.find((item) => item.id === existing.questionId);
-      const posedStory = q
-        ? existing.selectedCardIds
-            .map((cid) => q.cards.find((c) => c.id === cid)?.text)
-            .filter(Boolean)
-        : [];
+      const cardMap = new Map(question.cards.map((c) => [c.id, c.text]));
+      const posedStory = existing.selectedCardIds.map((cid) => cardMap.get(cid)).filter(Boolean);
       return {
         attemptId: existing.id,
         clientAttemptId: existing.clientAttemptId,
         duplicateSkipped: true,
         questionId: existing.questionId,
-        targetEquation: q ? q.targetEquation : null,
+        targetEquation: question.targetEquation,
         selectedCardIds: existing.selectedCardIds,
         posedStory,
         isCorrect: existing.isCorrect,
         diagnosis: existing.isCorrect ? 'CORRECT' : 'SYNCED_PREVIOUSLY',
         feedback: existing.feedback,
         matchedAnswerIndex: existing.matchedAnswerIndex,
-        totalValidAnswers: q ? q.validAnswers.length : 0,
+        totalValidAnswers: question.validAnswers.length,
         scoreEarned: existing.scoreEarned,
-        alreadySolvedBefore: existing.scoreEarned === 0 && existing.isCorrect,
-        explanation: existing.isCorrect && q ? q.explanation : null,
+        alreadySolvedBefore: false,
+        correctAnswers: formatCorrectAnswers(question),
+        explanation: question.explanation || null,
         submittedAt: existing.submittedAt,
       };
     }
-  }
-
-  const question = store.questions.find((q) => q.id === questionId);
-  if (!question) {
-    throw new AppError(`Soal dengan id '${questionId}' tidak ditemukan.`, 404);
   }
 
   if (selectedCardIds.length !== question.requiredCards) {
@@ -134,9 +134,8 @@ function submitAnswer(
     }
   }
 
-  const alreadyAttempted = store.attempts.some(
-    (a) => a.userId === user.id && a.questionId === question.id
-  );
+  // Pengaman 1 user hanya 1x mengerjakan per soal
+  const alreadyAttempted = await repository.findAttemptByUserAndQuestion(user.id, question.id);
   if (alreadyAttempted) {
     throw new AppError(
       'Kamu sudah pernah mengerjakan soal ini. Setiap siswa hanya diperbolehkan mengerjakan 1 kali.',
@@ -152,7 +151,7 @@ function submitAnswer(
       ? new Date(submittedAt).toISOString()
       : new Date().toISOString();
 
-  const attempt = {
+  const attemptPayload = {
     id: `att-${crypto.randomBytes(4).toString('hex')}`,
     ...(clientAttemptId ? { clientAttemptId: String(clientAttemptId) } : {}),
     userId: user.id,
@@ -168,16 +167,14 @@ function submitAnswer(
     syncedAt: new Date().toISOString(),
   };
 
-  store.attempts.push(attempt);
-  store.save();
+  const savedAttempt = await repository.createAttempt(attemptPayload);
 
-  const posedStory = selectedCardIds
-    .map((cid) => question.cards.find((c) => c.id === cid)?.text)
-    .filter(Boolean);
+  const cardMap = new Map(question.cards.map((c) => [c.id, c.text]));
+  const posedStory = selectedCardIds.map((cid) => cardMap.get(cid)).filter(Boolean);
 
   return {
-    attemptId: attempt.id,
-    ...(clientAttemptId ? { clientAttemptId: attempt.clientAttemptId } : {}),
+    attemptId: savedAttempt.id,
+    ...(clientAttemptId ? { clientAttemptId: savedAttempt.clientAttemptId || clientAttemptId } : {}),
     duplicateSkipped: false,
     questionId: question.id,
     targetEquation: question.targetEquation,
@@ -190,21 +187,22 @@ function submitAnswer(
     totalValidAnswers: question.validAnswers.length,
     scoreEarned,
     alreadySolvedBefore: false,
-    explanation: evaluation.isCorrect ? question.explanation : null,
-    submittedAt: attempt.submittedAt,
+    // Kunci jawaban hanya dikirim setelah siswa men-submit & mengunci soal ini
+    correctAnswers: formatCorrectAnswers(question),
+    explanation: question.explanation || null,
+    submittedAt: savedAttempt.submittedAt,
   };
 }
 
-function getStudentHistory(userId, { levelId, limit = 50 } = {}) {
-  let list = store.attempts.filter((a) => a.userId === userId);
-  if (levelId) {
-    list = list.filter((a) => a.levelId === levelId);
-  }
-
+async function getStudentHistory(userId, { levelId, limit = 50 } = {}) {
+  const list = await repository.listAttempts({ userId, levelId });
   list.sort((a, b) => new Date(b.submittedAt) - new Date(a.submittedAt));
 
+  const questions = await repository.listQuestions();
+  const qMap = new Map(questions.map((q) => [q.id, q]));
+
   return list.slice(0, Number(limit) || 50).map((att) => {
-    const q = store.questions.find((item) => item.id === att.questionId);
+    const q = qMap.get(att.questionId);
     return {
       ...att,
       questionTitle: q ? q.title : null,
@@ -213,35 +211,48 @@ function getStudentHistory(userId, { levelId, limit = 50 } = {}) {
   });
 }
 
-function getStudentProgress(userId) {
-  const userAttempts = store.attempts.filter((a) => a.userId === userId);
+async function getStudentProgress(userId) {
+  const [userAttempts, allLevels, allQuestions] = await Promise.all([
+    repository.listAttempts({ userId }),
+    repository.listLevels(),
+    repository.listQuestions(),
+  ]);
+
   const totalAttempts = userAttempts.length;
   const correctAttempts = userAttempts.filter((a) => a.isCorrect).length;
-  const solvedQuestionIds = [...new Set(userAttempts.filter((a) => a.isCorrect).map((a) => a.questionId))];
+  const solvedQuestionIds = [
+    ...new Set(userAttempts.filter((a) => a.isCorrect).map((a) => a.questionId)),
+  ];
+  const attemptedQuestionIds = [...new Set(userAttempts.map((a) => a.questionId))];
 
-  // Hitung total skor berdasarkan soal unik yang berhasil diselesaikan
+  const qMap = new Map(allQuestions.map((q) => [q.id, q]));
   const totalScore = solvedQuestionIds.reduce((acc, qId) => {
-    const q = store.questions.find((item) => item.id === qId);
+    const q = qMap.get(qId);
     return acc + (q ? q.points : 0);
   }, 0);
 
-  const levels = [...store.levels]
+  const levels = allLevels
+    .slice()
     .sort((a, b) => a.levelNumber - b.levelNumber)
     .map((level) => {
-      const levelQuestionIds = store.questions
+      const levelQuestionIds = allQuestions
         .filter((q) => q.levelId === level.id)
         .map((q) => q.id);
       const solvedInLevel = solvedQuestionIds.filter((qId) => levelQuestionIds.includes(qId));
+      const attemptedInLevel = attemptedQuestionIds.filter((qId) =>
+        levelQuestionIds.includes(qId)
+      );
 
       return {
         levelId: level.id,
         levelNumber: level.levelNumber,
         title: level.title,
         totalQuestions: levelQuestionIds.length,
+        attemptedQuestions: attemptedInLevel.length,
         solvedQuestions: solvedInLevel.length,
         completionPercent:
           levelQuestionIds.length > 0
-            ? Math.round((solvedInLevel.length / levelQuestionIds.length) * 100)
+            ? Math.round((attemptedInLevel.length / levelQuestionIds.length) * 100)
             : 0,
       };
     });
@@ -252,7 +263,8 @@ function getStudentProgress(userId) {
     correctAttempts,
     accuracyPercent: totalAttempts > 0 ? Math.round((correctAttempts / totalAttempts) * 100) : 0,
     solvedQuestionsCount: solvedQuestionIds.length,
-    totalAvailableQuestions: store.questions.length,
+    attemptedQuestionsCount: attemptedQuestionIds.length,
+    totalAvailableQuestions: allQuestions.length,
     levels,
   };
 }

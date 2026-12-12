@@ -1,26 +1,29 @@
 const crypto = require('crypto');
-const { store } = require('../data/store');
+const { repository } = require('../data/repository');
 const { AppError } = require('../utils/errors');
 
-function computeStudentLevelProgress(userId, levelId) {
-  const levelQuestions = store.questions.filter((q) => q.levelId === levelId);
+function computeStudentLevelProgress(levelQuestions, userAttempts, levelId) {
+  const attemptedSet = new Set(
+    userAttempts.filter((a) => a.levelId === levelId).map((a) => a.questionId)
+  );
   const solvedSet = new Set(
-    store.attempts
-      .filter((a) => a.userId === userId && a.levelId === levelId && a.isCorrect)
-      .map((a) => a.questionId)
+    userAttempts.filter((a) => a.levelId === levelId && a.isCorrect).map((a) => a.questionId)
   );
   const totalQuestions = levelQuestions.length;
   const solvedQuestions = solvedSet.size;
+  const attemptedQuestions = attemptedSet.size;
 
   return {
     totalQuestions,
+    attemptedQuestions,
     solvedQuestions,
-    completionPercent: totalQuestions > 0 ? Math.round((solvedQuestions / totalQuestions) * 100) : 0,
+    completionPercent:
+      totalQuestions > 0 ? Math.round((attemptedQuestions / totalQuestions) * 100) : 0,
   };
 }
 
-function listLevels({ grade, includeInactive = false, user = null } = {}) {
-  let levels = [...store.levels].sort((a, b) => a.levelNumber - b.levelNumber);
+async function listLevels({ grade, includeInactive = false, user = null } = {}) {
+  let levels = (await repository.listLevels()).sort((a, b) => a.levelNumber - b.levelNumber);
 
   if (!includeInactive) {
     levels = levels.filter((l) => l.isActive !== false);
@@ -31,38 +34,43 @@ function listLevels({ grade, includeInactive = false, user = null } = {}) {
     levels = levels.filter((l) => l.targetGrade === parsedGrade);
   }
 
+  const allQuestions = await repository.listQuestions();
+  const userAttempts =
+    user && user.role === 'student' ? await repository.listAttempts({ userId: user.id }) : [];
+
   return levels.map((level) => {
-    const totalQuestions = store.questions.filter((q) => q.levelId === level.id).length;
+    const levelQuestions = allQuestions.filter((q) => q.levelId === level.id);
     const item = {
       ...level,
-      totalQuestions,
+      totalQuestions: levelQuestions.length,
     };
 
     if (user && user.role === 'student') {
-      item.progress = computeStudentLevelProgress(user.id, level.id);
+      item.progress = computeStudentLevelProgress(levelQuestions, userAttempts, level.id);
     }
 
     return item;
   });
 }
 
-function getLevelById(levelId, user = null) {
-  const level = store.levels.find((l) => l.id === levelId);
+async function getLevelById(levelId, user = null) {
+  const level = await repository.findLevelById(levelId);
   if (!level) {
     throw new AppError(`Level dengan id '${levelId}' tidak ditemukan.`, 404);
   }
 
-  const totalQuestions = store.questions.filter((q) => q.levelId === level.id).length;
-  const result = { ...level, totalQuestions };
+  const levelQuestions = await repository.listQuestions({ levelId: level.id });
+  const result = { ...level, totalQuestions: levelQuestions.length };
 
   if (user && user.role === 'student') {
-    result.progress = computeStudentLevelProgress(user.id, level.id);
+    const userAttempts = await repository.listAttempts({ userId: user.id, levelId: level.id });
+    result.progress = computeStudentLevelProgress(levelQuestions, userAttempts, level.id);
   }
 
   return result;
 }
 
-function createLevel(payload) {
+async function createLevel(payload) {
   const {
     levelNumber,
     title,
@@ -83,7 +91,8 @@ function createLevel(payload) {
     throw new AppError('targetGrade harus 4, 5, atau 6.', 400);
   }
 
-  const duplicateNum = store.levels.some((l) => l.levelNumber === Number(levelNumber));
+  const existingLevels = await repository.listLevels();
+  const duplicateNum = existingLevels.some((l) => l.levelNumber === Number(levelNumber));
   if (duplicateNum) {
     throw new AppError(`Level nomor ${levelNumber} sudah ada.`, 409);
   }
@@ -91,8 +100,8 @@ function createLevel(payload) {
   const newLevel = {
     id: `lvl-${crypto.randomBytes(3).toString('hex')}`,
     levelNumber: Number(levelNumber),
-    title: title.trim(),
-    description: description.trim(),
+    title: String(title).trim(),
+    description: String(description).trim(),
     targetGrade: parsedGrade,
     difficulty,
     minCorrectToUnlockNext: Number(minCorrectToUnlockNext),
@@ -101,24 +110,21 @@ function createLevel(payload) {
     createdAt: new Date().toISOString(),
   };
 
-  store.levels.push(newLevel);
-  store.save();
-  return { ...newLevel, totalQuestions: 0 };
+  const created = await repository.createLevel(newLevel);
+  return { ...created, totalQuestions: 0 };
 }
 
-function updateLevel(levelId, payload) {
-  const index = store.levels.findIndex((l) => l.id === levelId);
-  if (index === -1) {
+async function updateLevel(levelId, payload) {
+  const current = await repository.findLevelById(levelId);
+  if (!current) {
     throw new AppError(`Level dengan id '${levelId}' tidak ditemukan.`, 404);
   }
 
-  const current = store.levels[index];
   if (payload.targetGrade !== undefined && ![4, 5, 6].includes(Number(payload.targetGrade))) {
     throw new AppError('targetGrade harus 4, 5, atau 6.', 400);
   }
 
-  const updated = {
-    ...current,
+  const patch = {
     ...(payload.levelNumber !== undefined && { levelNumber: Number(payload.levelNumber) }),
     ...(payload.title !== undefined && { title: String(payload.title).trim() }),
     ...(payload.description !== undefined && { description: String(payload.description).trim() }),
@@ -131,34 +137,31 @@ function updateLevel(levelId, payload) {
       pointsPerQuestion: Number(payload.pointsPerQuestion),
     }),
     ...(payload.isActive !== undefined && { isActive: Boolean(payload.isActive) }),
-    updatedAt: new Date().toISOString(),
   };
 
-  store.levels[index] = updated;
-  store.save();
+  const updated = await repository.updateLevel(levelId, patch);
+  const levelQuestions = await repository.listQuestions({ levelId: updated.id });
   return {
     ...updated,
-    totalQuestions: store.questions.filter((q) => q.levelId === updated.id).length,
+    totalQuestions: levelQuestions.length,
   };
 }
 
-function deleteLevel(levelId) {
-  const index = store.levels.findIndex((l) => l.id === levelId);
-  if (index === -1) {
+async function deleteLevel(levelId) {
+  const existing = await repository.findLevelById(levelId);
+  if (!existing) {
     throw new AppError(`Level dengan id '${levelId}' tidak ditemukan.`, 404);
   }
 
-  const hasQuestions = store.questions.some((q) => q.levelId === levelId);
-  if (hasQuestions) {
+  const levelQuestions = await repository.listQuestions({ levelId });
+  if (levelQuestions.length > 0) {
     throw new AppError(
       'Level tidak dapat dihapus karena masih memiliki soal. Hapus atau pindahkan soal terlebih dahulu.',
       400
     );
   }
 
-  const [removed] = store.levels.splice(index, 1);
-  store.save();
-  return removed;
+  return repository.deleteLevel(levelId);
 }
 
 module.exports = {

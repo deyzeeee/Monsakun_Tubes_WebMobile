@@ -1,27 +1,20 @@
-const { store } = require('../data/store');
+const { repository } = require('../data/repository');
 
 /**
  * Menghitung papan peringkat (Ranking / Leaderboard) siswa.
  * Mendukung filter: grade (4/5/6), className (mis. '4A'), levelId (mis. 'lvl-1'), limit.
  */
-function getLeaderboard({ grade, className, levelId, limit = 20 } = {}) {
-  let students = store.users.filter((u) => u.role === 'student');
+async function getLeaderboard({ grade, className, levelId, limit = 20 } = {}) {
+  const [students, questions, allAttempts] = await Promise.all([
+    repository.listUsers({ role: 'student', grade, className }),
+    repository.listQuestions(),
+    repository.listAttempts({ levelId }),
+  ]);
 
-  if (grade !== undefined && grade !== null && grade !== '') {
-    students = students.filter((s) => s.grade === Number(grade));
-  }
-  if (className) {
-    students = students.filter((s) => s.className.toLowerCase() === String(className).toLowerCase());
-  }
-
-  const questionMap = new Map(store.questions.map((q) => [q.id, q]));
+  const questionMap = new Map(questions.map((q) => [q.id, q]));
 
   const rankings = students.map((student) => {
-    let attempts = store.attempts.filter((a) => a.userId === student.id);
-    if (levelId) {
-      attempts = attempts.filter((a) => a.levelId === levelId);
-    }
-
+    const attempts = allAttempts.filter((a) => a.userId === student.id);
     const totalAttempts = attempts.length;
     const correctAttempts = attempts.filter((a) => a.isCorrect);
     const uniqueSolvedIds = [...new Set(correctAttempts.map((a) => a.questionId))];
@@ -54,7 +47,6 @@ function getLeaderboard({ grade, className, levelId, limit = 20 } = {}) {
     };
   });
 
-  // Urutkan: skor tertinggi -> akurasi tertinggi -> waktu pengerjaan tercepat -> nama
   rankings.sort((a, b) => {
     if (b.totalScore !== a.totalScore) return b.totalScore - a.totalScore;
     if (b.accuracyPercent !== a.accuracyPercent) return b.accuracyPercent - a.accuracyPercent;

@@ -1,27 +1,28 @@
 const authService = require('../services/auth.service');
 const { sendSuccess } = require('../utils/response');
 
-function login(req, res, next) {
+async function login(req, res, next) {
   try {
-    const result = authService.login(req.body || {});
+    const result = await authService.login(req.body || {});
     return sendSuccess(res, 'Login berhasil.', result, 200);
   } catch (err) {
     return next(err);
   }
 }
 
-function register(req, res, next) {
+async function register(req, res, next) {
   try {
-    const result = authService.registerStudent(req.body || {});
-    return sendSuccess(res, 'Registrasi siswa berhasil.', result, 201);
+    const result = await authService.register(req.body || {});
+    const label = result.user.role === 'teacher' ? 'guru' : 'siswa';
+    return sendSuccess(res, `Registrasi akun ${label} berhasil.`, result, 201);
   } catch (err) {
     return next(err);
   }
 }
 
-function me(req, res, next) {
+async function me(req, res, next) {
   try {
-    const user = authService.getProfile(req.user.id);
+    const user = await authService.getProfile(req.user.id);
     return sendSuccess(res, 'Profil pengguna berhasil diambil.', user, 200);
   } catch (err) {
     return next(err);

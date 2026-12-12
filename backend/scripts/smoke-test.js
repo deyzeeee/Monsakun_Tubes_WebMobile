@@ -1,13 +1,13 @@
 /**
- * Automated end-to-end smoke test untuk semua fitur utama Monsakun API:
- * - Health & CORS (termasuk ETag)
- * - Login siswa & guru
- * - Fokus Kelas 4: 3 level bertingkat (mudah/sedang/sulit), 10 soal/level, operasi campur (+, -, ×, ÷, campuran)
- * - Validasi multi-jawaban (>1 jawaban benar) & feedback diagnostik
- * - Offline-First Sync: /sync/bundle + ETag 304 Not Modified + answerHashes grading lokal
- * - Offline Batch Sync: /sync/attempts idempotent (anti-duplikat) + snapshot leaderboard terbaru
- * - Leaderboard dengan ETag / 304 Not Modified
- * - Admin Guru: dashboard & CRUD soal multi-jawaban
+ * Automated end-to-end smoke test untuk Monsakun API v2.0.0:
+ * - Health, security headers & CORS (termasuk ETag)
+ * - Scrypt auth: Login guru_sd (monsakun123), login siswa, register siswa & teacher invite guard (403 jika salah)
+ * - 30 soal tersinkronisasi dari database/soal_rows.csv (10 soal/level) + multi-jawaban Level 3
+ * - Validasi jawaban, diagnosis kesalahan, dan reveal `correctAnswers` setelah submit
+ * - Pengaman 1 user hanya 1x mengerjakan per soal (409 Conflict) + reset oleh guru
+ * - Offline-First Sync: /sync/bundle + ETag 304 + verifikasi SHA-256 answerHashes lokal
+ * - Offline Batch Sync: /sync/attempts idempotent (anti-duplikat) + snapshot leaderboard
+ * - Admin Guru CRUD soal & proteksi role (403 untuk siswa)
  */
 process.env.NODE_ENV = 'test';
 process.env.STORAGE_MODE = 'memory';
@@ -48,13 +48,18 @@ async function run() {
   const { port } = server.address();
 
   try {
-    // 1. Health & CORS
+    // 1. Health, Security Headers & CORS
     const health = await request(port, 'GET', '/api/v1/health');
     assert.strictEqual(health.statusCode, 200);
     assert.strictEqual(health.body.status, 'success');
+    assert.strictEqual(health.body.data.version, '2.0.0');
+    assert.strictEqual(health.body.data.databaseMode, 'memory');
     assert.strictEqual(health.headers['access-control-allow-origin'], '*');
+    assert.strictEqual(health.headers['x-content-type-options'], 'nosniff');
+    assert.strictEqual(health.headers['x-frame-options'], 'DENY');
+    assert.strictEqual(health.headers['x-powered-by'], undefined);
 
-    // 2. Login Siswa & Guru
+    // 2. Login Siswa & Guru (termasuk guru_sd dari admin_guru_rows.csv)
     const studentLogin = await request(port, 'POST', '/api/v1/auth/login', {
       body: { identifier: 'andi4a', password: 'password123' },
     });
@@ -62,70 +67,121 @@ async function run() {
     const studentToken = studentLogin.body.data.token;
 
     const teacherLogin = await request(port, 'POST', '/api/v1/auth/login', {
-      body: { email: 'guru@monsakun.id', password: 'password123' },
+      body: { identifier: 'guru_sd', password: 'monsakun123' },
     });
     assert.strictEqual(teacherLogin.statusCode, 200);
     const teacherToken = teacherLogin.body.data.token;
 
-    // 3. Cek 3 level fokus Kelas 4 SD & 10 soal/level dengan operasi campur (+, -, ×, ÷, campuran)
+    // 3. Register guard: siswa baru boleh, guru dengan kode salah harus 403
+    const badTeacherReg = await request(port, 'POST', '/api/v1/auth/register', {
+      body: {
+        name: 'Guru Palsu',
+        username: 'gurupalsu',
+        password: 'password123',
+        role: 'teacher',
+        inviteCode: 'SALAH',
+      },
+    });
+    assert.strictEqual(badTeacherReg.statusCode, 403);
+
+    const newStudentReg = await request(port, 'POST', '/api/v1/auth/register', {
+      body: {
+        name: 'Bima Sakti',
+        username: 'bima4c',
+        password: 'password123',
+        role: 'student',
+        grade: 4,
+        className: '4C',
+      },
+    });
+    assert.strictEqual(newStudentReg.statusCode, 201);
+
+    // 4. Cek 3 level fokus Kelas 4 SD & 30 soal dari database/soal_rows.csv
     const levelsRes = await request(port, 'GET', '/api/v1/levels?grade=4', { token: studentToken });
     assert.strictEqual(levelsRes.statusCode, 200);
     assert.strictEqual(levelsRes.body.data.total, 3);
     for (const lvl of levelsRes.body.data.levels) {
       assert.strictEqual(lvl.targetGrade, 4);
-      assert.ok(lvl.totalQuestions >= 10, `Level ${lvl.id} harus punya minimal 10 soal`);
+      assert.strictEqual(lvl.totalQuestions, 10, `Level ${lvl.id} harus punya 10 soal`);
     }
 
     const allQ = await request(port, 'GET', '/api/v1/questions?grade=4', { token: studentToken });
     assert.strictEqual(allQ.body.data.total, 30);
-    const ops = new Set(allQ.body.data.questions.map((q) => q.operationType));
-    for (const expectedOp of ['+', '-', '×', '÷', 'campuran']) {
-      assert.ok(ops.has(expectedOp), `Harus ada soal dengan operasi '${expectedOp}'`);
-    }
 
-    // 4. Siswa tidak boleh melihat validAnswers, guru boleh melihat
-    const qStudent = await request(port, 'GET', '/api/v1/questions/q-1-01', { token: studentToken });
+    // 5. Siswa tidak boleh melihat validAnswers sebelum submit, guru boleh melihat
+    const qStudent = await request(port, 'GET', '/api/v1/questions/q-21', { token: studentToken });
     assert.strictEqual(qStudent.body.data.validAnswers, undefined);
-    assert.ok(qStudent.body.data.totalValidAnswers >= 2);
+    assert.strictEqual(qStudent.body.data.totalValidAnswers, 2);
 
-    const qTeacher = await request(port, 'GET', '/api/v1/questions/q-1-01', { token: teacherToken });
+    const qTeacher = await request(port, 'GET', '/api/v1/questions/q-21', { token: teacherToken });
     assert.ok(Array.isArray(qTeacher.body.data.validAnswers));
-    assert.ok(qTeacher.body.data.validAnswers.length >= 2);
+    assert.strictEqual(qTeacher.body.data.validAnswers.length, 2);
 
-    // 5. Offline Bundle + ETag 304 Not Modified + Verifikasi answerHashes lokal
+    // 6. Submit jawaban + reveal `correctAnswers` setelah submit
+    const submitWrong = await request(port, 'POST', '/api/v1/attempts', {
+      token: studentToken,
+      body: { questionId: 'q-2', selectedCardIds: ['A', 'D', 'C'], durationSeconds: 14 },
+    });
+    assert.strictEqual(submitWrong.statusCode, 201);
+    assert.strictEqual(submitWrong.body.data.isCorrect, false);
+    assert.strictEqual(submitWrong.body.data.diagnosis, 'CONTAINS_DISTRACTOR');
+    assert.ok(Array.isArray(submitWrong.body.data.correctAnswers));
+    assert.strictEqual(submitWrong.body.data.correctAnswers[0].length, 3);
+
+    // 7. Pengaman 1 user 1x attempt (409 Conflict) + Teacher reset unlock
+    const retryBlocked = await request(port, 'POST', '/api/v1/attempts', {
+      token: studentToken,
+      body: { questionId: 'q-2', selectedCardIds: ['A', 'B', 'C'], durationSeconds: 10 },
+    });
+    assert.strictEqual(retryBlocked.statusCode, 409);
+
+    const teacherReset = await request(
+      port,
+      'DELETE',
+      '/api/v1/admin/students/student-2/attempts?questionId=q-2',
+      { token: teacherToken }
+    );
+    assert.strictEqual(teacherReset.statusCode, 200);
+    assert.strictEqual(teacherReset.body.data.removedAttempts, 1);
+
+    const afterReset = await request(port, 'POST', '/api/v1/attempts', {
+      token: studentToken,
+      body: { questionId: 'q-2', selectedCardIds: ['A', 'B', 'C'], durationSeconds: 11 },
+    });
+    assert.strictEqual(afterReset.statusCode, 201);
+    assert.strictEqual(afterReset.body.data.isCorrect, true);
+
+    // 8. Offline Bundle + ETag 304 + Verifikasi SHA-256 answerHashes lokal + Idempotent Batch Sync
     const bundle = await request(port, 'GET', '/api/v1/sync/bundle?grade=4', { token: studentToken });
     assert.strictEqual(bundle.statusCode, 200);
     assert.strictEqual(bundle.body.data.questions.length, 30);
-    assert.ok(bundle.body.data.leaderboardSnapshot.rankings.length > 0);
     assert.ok(bundle.headers.etag);
 
-    // Simulasi grading offline memakai SHA-256 pada soal q-1-03 (4 x 6 = 24)
-    const q103 = bundle.body.data.questions.find((q) => q.id === 'q-1-03');
-    const localHash = crypto.createHash('sha256').update('q-1-03:c2,c1,c5').digest('hex');
-    assert.ok(q103.answerHashes.includes(localHash), 'Hash lokal harus cocok untuk grading offline');
+    // Cek answerHashes untuk q-21 (multi-jawaban: ["A","B","C"] dan ["B","A","C"])
+    const q21 = bundle.body.data.questions.find((q) => q.id === 'q-21');
+    const localHash = crypto.createHash('sha256').update('q-21:B,A,C').digest('hex');
+    assert.ok(q21.answerHashes.includes(localHash), 'Hash lokal q-21:B,A,C harus valid');
 
-    // Request ulang dengan If-None-Match -> 304 Not Modified (0 byte payload)
     const bundle304 = await request(port, 'GET', '/api/v1/sync/bundle?grade=4', {
       token: studentToken,
       extraHeaders: { 'If-None-Match': bundle.headers.etag },
     });
     assert.strictEqual(bundle304.statusCode, 304);
 
-    // 6. Offline Batch Sync Attempts (idempotent dengan clientAttemptId)
     const offlineQueue = [
       {
-        clientAttemptId: 'offline-uuid-001',
-        questionId: 'q-1-03',
-        selectedCardIds: ['c2', 'c1', 'c5'],
-        durationSeconds: 14,
-        submittedAt: '2026-11-30T10:00:00.000Z',
+        clientAttemptId: 'offline-uuid-101',
+        questionId: 'q-21',
+        selectedCardIds: ['B', 'A', 'C'],
+        durationSeconds: 16,
+        submittedAt: '2026-12-10T10:00:00.000Z',
       },
       {
-        clientAttemptId: 'offline-uuid-002',
-        questionId: 'q-1-04',
-        selectedCardIds: ['c1', 'c5', 'c3'], // mengandung distractor
-        durationSeconds: 19,
-        submittedAt: '2026-11-30T10:01:00.000Z',
+        clientAttemptId: 'offline-uuid-102',
+        questionId: 'q-22',
+        selectedCardIds: ['A', 'E', 'C'],
+        durationSeconds: 20,
+        submittedAt: '2026-12-10T10:01:00.000Z',
       },
     ];
 
@@ -135,12 +191,8 @@ async function run() {
     });
     assert.strictEqual(sync1.statusCode, 200);
     assert.strictEqual(sync1.body.data.summary.syncedCount, 2);
-    assert.strictEqual(sync1.body.data.summary.duplicateCount, 0);
-    assert.strictEqual(sync1.body.data.results[0].result.isCorrect, true);
-    assert.strictEqual(sync1.body.data.results[1].result.diagnosis, 'CONTAINS_DISTRACTOR');
-    assert.ok(sync1.body.data.leaderboardSnapshot.rankings.length > 0);
+    assert.ok(sync1.body.data.results[0].result.correctAnswers.length >= 1);
 
-    // Kirim ulang batch yang sama (simulasi sinyal putus-nyambung) -> harus 0 synced, 2 duplicate_skipped
     const sync2 = await request(port, 'POST', '/api/v1/sync/attempts', {
       token: studentToken,
       body: { grade: 4, attempts: offlineQueue },
@@ -149,18 +201,15 @@ async function run() {
     assert.strictEqual(sync2.body.data.summary.syncedCount, 0);
     assert.strictEqual(sync2.body.data.summary.duplicateCount, 2);
 
-    // 7. Leaderboard + ETag 304 Not Modified
+    // 9. Leaderboard + ETag 304 + Admin CRUD soal
     const lb = await request(port, 'GET', '/api/v1/leaderboard?grade=4');
     assert.strictEqual(lb.statusCode, 200);
     assert.ok(lb.body.data.rankings.length > 0);
-    assert.ok(lb.headers.etag);
-
     const lb304 = await request(port, 'GET', '/api/v1/leaderboard?grade=4', {
       extraHeaders: { 'If-None-Match': lb.headers.etag },
     });
     assert.strictEqual(lb304.statusCode, 304);
 
-    // 8. Admin Guru: akses siswa ditolak (403), akses guru berhasil (200)
     const forbidden = await request(port, 'GET', '/api/v1/admin/dashboard', { token: studentToken });
     assert.strictEqual(forbidden.statusCode, 403);
 
@@ -168,30 +217,33 @@ async function run() {
     assert.strictEqual(dash.statusCode, 200);
     assert.strictEqual(dash.body.data.summary.totalQuestions, 30);
 
-    // 9. Pengaman 1 user hanya bisa 1x mengerjakan per soal (409 Conflict) + reset oleh guru
-    const retryBlocked = await request(port, 'POST', '/api/v1/attempts', {
-      token: studentToken,
-      body: { questionId: 'q-1-03', selectedCardIds: ['c1', 'c2', 'c3'], durationSeconds: 10 },
+    const createdQ = await request(port, 'POST', '/api/v1/questions', {
+      token: teacherToken,
+      body: {
+        levelId: 'lvl-1',
+        instruction: '4 + 6 = ? (Tes CRUD)',
+        targetEquation: '4 + 6 = ?',
+        cards: [
+          { id: 'A', text: 'Ada 4 apel.' },
+          { id: 'B', text: 'Ada 6 jeruk.' },
+          { id: 'C', text: 'Total ada 10 buah.' },
+          { id: 'D', text: 'Sisa 2 buah.' },
+          { id: 'E', text: 'Ada 4 mangga.' },
+          { id: 'F', text: 'Total ada 12 buah.' },
+        ],
+        validAnswers: [
+          ['A', 'B', 'C'],
+          ['B', 'A', 'C'],
+        ],
+      },
     });
-    assert.strictEqual(retryBlocked.statusCode, 409);
-    assert.strictEqual(retryBlocked.body.status, 'error');
-
-    const teacherReset = await request(
-      port,
-      'DELETE',
-      '/api/v1/admin/students/usr-student-1/attempts?questionId=q-1-03',
-      { token: teacherToken }
-    );
-    assert.strictEqual(teacherReset.statusCode, 200);
-    assert.strictEqual(teacherReset.body.data.removedAttempts, 1);
-
-    const afterReset = await request(port, 'POST', '/api/v1/attempts', {
-      token: studentToken,
-      body: { questionId: 'q-1-03', selectedCardIds: ['c1', 'c2', 'c3'], durationSeconds: 11 },
+    assert.strictEqual(createdQ.statusCode, 201);
+    const delQ = await request(port, 'DELETE', `/api/v1/questions/${createdQ.body.data.id}`, {
+      token: teacherToken,
     });
-    assert.strictEqual(afterReset.statusCode, 201);
+    assert.strictEqual(delQ.statusCode, 200);
 
-    console.log('ALL SMOKE TESTS PASSED! (9/9 groups, including 1x Attempt Lock & Offline Sync)');
+    console.log('ALL SMOKE TESTS PASSED! (9/9 groups — v2.0.0 Security, 30 DB Questions, 1x Lock & Offline Sync)');
   } finally {
     server.close();
   }

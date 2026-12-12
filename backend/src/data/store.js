@@ -8,6 +8,7 @@ const { attemptsSeed } = require('./seed/attempts.seed');
 
 const STORAGE_DIR = path.join(__dirname, '../../storage');
 const DB_FILE = path.join(STORAGE_DIR, 'db.json');
+const DB_TMP_FILE = path.join(STORAGE_DIR, 'db.json.tmp');
 
 function clone(data) {
   return JSON.parse(JSON.stringify(data));
@@ -24,11 +25,12 @@ function buildInitialData() {
 
 class DataStore {
   constructor() {
+    this.useDisk = config.storageMode === 'json' || config.storageMode === 'auto';
     this.data = this._load();
   }
 
   _load() {
-    if (config.storageMode === 'json' && fs.existsSync(DB_FILE)) {
+    if (this.useDisk && fs.existsSync(DB_FILE)) {
       try {
         const raw = fs.readFileSync(DB_FILE, 'utf8');
         const parsed = JSON.parse(raw);
@@ -46,11 +48,13 @@ class DataStore {
   }
 
   _persist(data = this.data) {
-    if (config.storageMode !== 'json') return;
+    if (!this.useDisk) return;
     if (!fs.existsSync(STORAGE_DIR)) {
       fs.mkdirSync(STORAGE_DIR, { recursive: true });
     }
-    fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2), 'utf8');
+    // Atomic write: tulis ke file sementara lalu rename agar tidak corrupt bila server mati mendadak
+    fs.writeFileSync(DB_TMP_FILE, JSON.stringify(data, null, 2), 'utf8');
+    fs.renameSync(DB_TMP_FILE, DB_FILE);
   }
 
   save() {

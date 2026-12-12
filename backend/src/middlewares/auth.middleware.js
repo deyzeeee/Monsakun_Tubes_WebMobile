@@ -1,65 +1,72 @@
 const { verifyToken } = require('../utils/token');
 const { AppError } = require('../utils/errors');
-const { store } = require('../data/store');
+const { repository } = require('../data/repository');
 
 /**
  * Wajib login (Bearer Token di header Authorization).
  */
-function authenticate(req, _res, next) {
-  const authHeader = req.headers.authorization || '';
-  if (!authHeader.startsWith('Bearer ')) {
-    return next(new AppError('Token autentikasi tidak ditemukan. Silakan login terlebih dahulu.', 401));
-  }
+async function authenticate(req, _res, next) {
+  try {
+    const authHeader = req.headers.authorization || '';
+    if (!authHeader.startsWith('Bearer ')) {
+      return next(new AppError('Token autentikasi tidak ditemukan. Silakan login terlebih dahulu.', 401));
+    }
 
-  const token = authHeader.slice(7).trim();
-  const payload = verifyToken(token);
-  if (!payload) {
-    return next(new AppError('Token tidak valid atau sudah kedaluwarsa.', 401));
-  }
+    const token = authHeader.slice(7).trim();
+    const payload = verifyToken(token);
+    if (!payload) {
+      return next(new AppError('Token tidak valid atau sudah kedaluwarsa.', 401));
+    }
 
-  const user = store.users.find((u) => u.id === payload.sub);
-  if (!user) {
-    return next(new AppError('Akun pengguna tidak ditemukan.', 401));
-  }
+    const user = await repository.findUserById(payload.sub);
+    if (!user) {
+      return next(new AppError('Akun pengguna tidak ditemukan.', 401));
+    }
 
-  req.user = {
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    username: user.username,
-    role: user.role,
-    grade: user.grade,
-    className: user.className,
-  };
-  return next();
+    req.user = {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      username: user.username,
+      role: user.role,
+      grade: user.grade,
+      className: user.className,
+    };
+    return next();
+  } catch (err) {
+    return next(err);
+  }
 }
 
 /**
  * Opsional login: jika token valid maka req.user diisi, jika tidak tetap lanjut.
- * Berguna untuk endpoint publik (mis. list level/soal) yang ingin menyertakan progress siswa bila sudah login.
  */
-function optionalAuth(req, _res, next) {
-  const authHeader = req.headers.authorization || '';
-  if (!authHeader.startsWith('Bearer ')) {
-    return next();
-  }
-  const token = authHeader.slice(7).trim();
-  const payload = verifyToken(token);
-  if (payload) {
-    const user = store.users.find((u) => u.id === payload.sub);
-    if (user) {
-      req.user = {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        username: user.username,
-        role: user.role,
-        grade: user.grade,
-        className: user.className,
-      };
+async function optionalAuth(req, _res, next) {
+  try {
+    const authHeader = req.headers.authorization || '';
+    if (!authHeader.startsWith('Bearer ')) {
+      return next();
     }
+    const token = authHeader.slice(7).trim();
+    const payload = verifyToken(token);
+    if (payload) {
+      const user = await repository.findUserById(payload.sub);
+      if (user) {
+        req.user = {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          username: user.username,
+          role: user.role,
+          grade: user.grade,
+          className: user.className,
+        };
+      }
+    }
+    return next();
+  } catch (err) {
+    return next(err);
   }
-  return next();
 }
 
 /**
