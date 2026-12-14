@@ -8,8 +8,6 @@ const KEYS = {
   bundleUser: 'monsakun_offline_bundle_user_v2',
   queue: 'monsakun_offline_queue_v2',
   leaderboard: 'monsakun_leaderboard_cache_v2',
-  practiceQuestions: 'monsakun_practice_questions_v2',
-  practiceStudents: 'monsakun_practice_students_v2',
 };
 
 export function createClientAttemptId() {
@@ -275,7 +273,7 @@ export function mergeOfflineQueueIntoLeaderboard(rankings = [], user) {
   return updated.map((row, idx) => ({ ...row, rank: idx + 1 }));
 }
 
-// --- Helpers khusus Mode Latihan (Guest / Tanpa Daftar) ---
+// --- Helpers fallback baca-saja dari PRACTICE_SEED ---
 export function getPracticeLevels(questionsList) {
   const qs = questionsList || getPracticeQuestions();
   return PRACTICE_LEVELS.map((lvl) => ({
@@ -285,44 +283,5 @@ export function getPracticeLevels(questionsList) {
 }
 
 export function getPracticeQuestions() {
-  const stored = safeStorage.getJSON(KEYS.practiceQuestions, null);
-  if (Array.isArray(stored) && stored.length > 0) return stored;
   return PRACTICE_QUESTIONS;
-}
-
-export function savePracticeQuestions(list) {
-  safeStorage.setJSON(KEYS.practiceQuestions, list);
-}
-
-export function getPracticeStudents() {
-  const stored = safeStorage.getJSON(KEYS.practiceStudents, null);
-  if (Array.isArray(stored)) return stored;
-  return [
-    {
-      id: 'sandbox-1',
-      name: 'Nadia Putri',
-      username: 'nadia4a',
-      className: '4A',
-      totalScore: 400,
-      solvedQuestionsCount: 4,
-      totalAttempts: 4,
-      accuracyPercent: 100,
-      isLocked: true,
-    },
-    {
-      id: 'sandbox-2',
-      name: 'Andi Pratama',
-      username: 'andi4a',
-      className: '4A',
-      totalScore: 100,
-      solvedQuestionsCount: 1,
-      totalAttempts: 1,
-      accuracyPercent: 100,
-      isLocked: true,
-    },
-  ];
-}
-
-export function savePracticeStudents(list) {
-  safeStorage.setJSON(KEYS.practiceStudents, list);
 }

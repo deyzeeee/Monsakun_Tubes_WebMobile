@@ -3,11 +3,12 @@ import NotebookLayout from '../components/NotebookLayout';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import {
-  getPracticeQuestions,
-  getPracticeStudents,
-  savePracticeQuestions,
-  savePracticeStudents,
-} from '../services/offlineSync';
+  getGuestQuestions,
+  getGuestStudents,
+  getGuestTeacherSummary,
+  setGuestQuestions,
+  setGuestStudents,
+} from '../services/guestStore';
 
 const CARD_IDS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
@@ -79,22 +80,13 @@ export default function TeacherDashboard() {
   const loadAllData = useCallback(async () => {
     setLoading(true);
     if (isGuest) {
-      const sList = getPracticeStudents();
-      const qList = getPracticeQuestions();
-      const totalAttempts = sList.reduce((s, st) => s + (st.totalAttempts || 0), 0);
-      const avgAcc = sList.length
-        ? Math.round(sList.reduce((s, st) => s + (st.accuracyPercent || 0), 0) / sList.length)
-        : 0;
+      const sList = getGuestStudents();
+      const qList = getGuestQuestions();
 
       setServerDbMode('latihan');
       setStudents(sList);
       setQuestions(qList);
-      setSummary({
-        totalStudents: sList.length,
-        totalQuestions: qList.length,
-        totalAttempts,
-        overallAccuracyPercent: avgAcc,
-      });
+      setSummary(getGuestTeacherSummary());
       if (qList.length > 0 && !selectedStatQId) setSelectedStatQId(qList[0].id);
       setLoading(false);
       return;
@@ -216,8 +208,9 @@ export default function TeacherDashboard() {
         isLocked: false,
       };
       const updated = [...students, created];
-      savePracticeStudents(updated);
+      setGuestStudents(updated);
       setStudents(updated);
+      setSummary(getGuestTeacherSummary());
       setNewStudent({ name: '', username: '', password: 'password123', className: '4A' });
       setShowAddStudent(false);
       showNotice(`${created.name} berhasil ditambahkan.`);
@@ -245,11 +238,19 @@ export default function TeacherDashboard() {
     if (isGuest) {
       const updated = students.map((s) =>
         s.id === student.id
-          ? { ...s, isLocked: false, totalScore: 0, solvedQuestionsCount: 0, totalAttempts: 0 }
+          ? {
+              ...s,
+              isLocked: false,
+              totalScore: 0,
+              solvedQuestionsCount: 0,
+              totalAttempts: 0,
+              accuracyPercent: 0,
+            }
           : s
       );
-      savePracticeStudents(updated);
+      setGuestStudents(updated);
       setStudents(updated);
+      setSummary(getGuestTeacherSummary());
       showNotice(`Akses ${student.name} berhasil direset.`);
       return;
     }
@@ -266,8 +267,9 @@ export default function TeacherDashboard() {
   async function handleDeleteStudent(studentId) {
     if (isGuest) {
       const updated = students.filter((s) => s.id !== studentId);
-      savePracticeStudents(updated);
+      setGuestStudents(updated);
       setStudents(updated);
+      setSummary(getGuestTeacherSummary());
       setConfirmDeleteStudentId(null);
       showNotice('Siswa berhasil dihapus.');
       return;
@@ -415,8 +417,9 @@ export default function TeacherDashboard() {
         nextList = [...questions, created];
         showNotice('Soal berhasil ditambahkan.');
       }
-      savePracticeQuestions(nextList);
+      setGuestQuestions(nextList);
       setQuestions(nextList);
+      setSummary(getGuestTeacherSummary());
       resetQuestionForm();
       return;
     }
@@ -439,8 +442,12 @@ export default function TeacherDashboard() {
   async function handleDeleteQuestion(questionId) {
     if (isGuest) {
       const next = questions.filter((q) => q.id !== questionId);
-      savePracticeQuestions(next);
+      setGuestQuestions(next);
       setQuestions(next);
+      setSummary(getGuestTeacherSummary());
+      if (selectedStatQId === questionId) {
+        setSelectedStatQId(next[0]?.id || '');
+      }
       showNotice('Soal berhasil dihapus.');
       return;
     }
@@ -478,7 +485,7 @@ export default function TeacherDashboard() {
 
         {isGuest && (
           <div className="rounded-[14px] border-2 border-[#F5B82E] bg-[#FEF3D1] px-4 py-3 font-nunito text-xs font-extrabold text-[#7A4F00]">
-            Mode latihan: perubahan hanya tersimpan sementara di browser ini.
+            Mode latihan: semua fitur bisa dicoba, tetapi perubahan tidak disimpan.
           </div>
         )}
 

@@ -8,6 +8,7 @@ import {
   mergeOfflineQueueIntoLeaderboard,
   saveLeaderboardCache,
 } from '../services/offlineSync';
+import { mergeGuestIntoLeaderboard } from '../services/guestStore';
 import trophyImg from '../assets/trophy.png';
 
 export default function Leaderboard() {
@@ -32,6 +33,10 @@ export default function Leaderboard() {
       setLoading(true);
       const filters = { grade: 4, className: classFilter, levelId: levelFilter };
       const cached = getLeaderboardCache(filters);
+      const applyLocalRankings = (rows) =>
+        user?.isGuest
+          ? mergeGuestIntoLeaderboard(rows, user, { className: classFilter, levelId: levelFilter })
+          : mergeOfflineQueueIntoLeaderboard(rows, user);
 
       try {
         const res = await api.getLeaderboard({
@@ -49,7 +54,7 @@ export default function Leaderboard() {
           saveLeaderboardCache(filters, res.data, res.etag);
         }
 
-        const merged = mergeOfflineQueueIntoLeaderboard(snapshot?.rankings || [], user);
+        const merged = applyLocalRankings(snapshot?.rankings || []);
         setRankings(merged);
         setSnapshotAt(snapshot?.snapshotAt || new Date().toISOString());
         setFromCache(false);
@@ -57,12 +62,12 @@ export default function Leaderboard() {
         if (!active) return;
         setIsOnline(false);
         if (cached) {
-          const merged = mergeOfflineQueueIntoLeaderboard(cached.rankings || [], user);
+          const merged = applyLocalRankings(cached.rankings || []);
           setRankings(merged);
           setSnapshotAt(cached.snapshotAt || cached.cachedAt || '');
           setFromCache(true);
         } else {
-          setRankings(mergeOfflineQueueIntoLeaderboard([], user));
+          setRankings(applyLocalRankings([]));
           setFromCache(true);
         }
       } finally {
@@ -76,18 +81,19 @@ export default function Leaderboard() {
     };
   }, [classFilter, levelFilter, user, setIsOnline]);
 
+  const backTarget =
+    user?.role === 'student' ? '/student' : user?.role === 'teacher' ? '/teacher' : '/';
+
   return (
     <NotebookLayout
       extraNav={
-        user?.role === 'student' ? (
-          <button
-            type="button"
-            onClick={() => navigate('/student')}
-            className="cursor-pointer rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3.5 py-2.5 font-nunito text-sm font-extrabold text-[#24201C] shadow-[0_3px_0_0_#DDD0B8] transition hover:-translate-y-0.5"
-          >
-            ← Pilih Level
-          </button>
-        ) : null
+        <button
+          type="button"
+          onClick={() => navigate(backTarget)}
+          className="cursor-pointer rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3.5 py-2.5 font-nunito text-sm font-extrabold text-[#24201C] shadow-[0_3px_0_0_#DDD0B8] transition hover:-translate-y-0.5"
+        >
+          ← Kembali
+        </button>
       }
     >
       <section className="mx-auto flex w-full max-w-[880px] flex-col items-center gap-5">
@@ -279,7 +285,7 @@ export default function Leaderboard() {
               onClick={() => navigate('/student')}
               className="cursor-pointer rounded-xl border-2 border-[#12417A] bg-gradient-to-r from-[#1D63B8] to-[#4D90D4] px-5 py-3 font-nunito text-[15px] font-extrabold text-white shadow-[0_4px_0_0_#12417A]"
             >
-              Pilih Level Lain →
+              ← Kembali
             </button>
           )}
         </div>

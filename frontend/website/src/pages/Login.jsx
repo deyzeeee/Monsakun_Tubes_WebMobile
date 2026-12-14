@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import NotebookLayout from '../components/NotebookLayout';
 import { useAuth } from '../context/AuthContext';
@@ -20,6 +20,23 @@ export default function Login() {
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  const [practiceRole, setPracticeRole] = useState(null);
+  const [practiceName, setPracticeName] = useState('');
+  const [practiceError, setPracticeError] = useState('');
+
+  useEffect(() => {
+    if (!practiceRole) return undefined;
+    function handleEsc(event) {
+      if (event.key === 'Escape') {
+        setPracticeRole(null);
+        setPracticeName('');
+        setPracticeError('');
+      }
+    }
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [practiceRole]);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -79,7 +96,23 @@ export default function Login() {
 
   function handleTraining(selectedRole) {
     setErrorMsg('');
-    const guest = enterGuest(selectedRole);
+    setPracticeRole(selectedRole);
+    setPracticeName('');
+    setPracticeError('');
+  }
+
+  function handleStartPractice(e) {
+    e.preventDefault();
+    const trimmed = practiceName.trim();
+    if (trimmed.length < 2) {
+      setPracticeError('Nama minimal 2 karakter.');
+      return;
+    }
+
+    const guest = enterGuest(practiceRole, trimmed);
+    setPracticeRole(null);
+    setPracticeName('');
+    setPracticeError('');
     playPlaceSfx();
     if (guest.role === 'student') {
       startChillBgm();
@@ -94,7 +127,13 @@ export default function Login() {
       {isAuthenticated && user && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border-2 border-[#1D63B8] bg-[#E6F1FC] px-4 py-3">
           <p className="font-nunito text-sm font-extrabold text-[#144B8E]">
-            Masuk sebagai <span>{user.name}</span> ({user.role === 'teacher' ? 'Guru' : `Kelas ${user.className}`})
+            Masuk sebagai <span>{user.name}</span> (
+            {user.isGuest
+              ? `${user.role === 'teacher' ? 'Guru' : 'Siswa'} · Latihan`
+              : user.role === 'teacher'
+                ? 'Guru'
+                : `Kelas ${user.className}`}
+            )
           </p>
           <button
             type="button"
@@ -264,7 +303,7 @@ export default function Login() {
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder={role === 'student' ? 'Contoh: andi4a' : 'Contoh: guru_sd'}
+                placeholder={role === 'student' ? 'Masukkan username siswa' : 'Masukkan username guru'}
                 autoComplete="username"
                 className="w-full rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3.5 py-2.5 font-nunito text-[15px] font-semibold text-[#24201C] outline-none placeholder:text-[#8E8579] focus:border-[#1D63B8]"
               />
@@ -315,14 +354,6 @@ export default function Login() {
             </button>
           </form>
 
-          {/* Info akun demo singkat untuk uji coba cepat */}
-          <p className="mt-2.5 font-nunito text-[11px] font-bold text-[#7A6E5D]">
-            Akun demo: Siswa <code className="rounded bg-[#F2E9D8] px-1">andi4a</code> /{' '}
-            <code className="rounded bg-[#F2E9D8] px-1">password123</code> · Guru{' '}
-            <code className="rounded bg-[#F2E9D8] px-1">guru_sd</code> /{' '}
-            <code className="rounded bg-[#F2E9D8] px-1">monsakun123</code>
-          </p>
-
           {/* Divider Mode Latihan (Tanpa Daftar) */}
           <div className="flex w-full items-center gap-2.5 pt-4 pb-2.5">
             <div className="h-0.5 flex-1 bg-[#DDD0B8]" />
@@ -350,6 +381,90 @@ export default function Login() {
           </div>
         </div>
       </section>
+
+      {practiceRole && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#24201C]/50 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="practice-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setPracticeRole(null);
+              setPracticeName('');
+              setPracticeError('');
+            }
+          }}
+        >
+          <form
+            onSubmit={handleStartPractice}
+            className="flex w-full max-w-[420px] flex-col gap-4 rounded-[22px] border-2 border-[#DDD0B8] bg-[#FFFDF8] p-6 shadow-[0_8px_0_0_#DDD0B8]"
+          >
+            <div>
+              <span className="inline-block rounded-lg border border-[#F5B82E] bg-[#FEF3D1] px-2.5 py-1 font-nunito text-xs font-extrabold text-[#7A4F00]">
+                Mode Latihan
+              </span>
+              <h2
+                id="practice-modal-title"
+                className="mt-2 font-fredoka text-2xl font-bold text-[#1D63B8]"
+              >
+                Coba sebagai {practiceRole === 'student' ? 'Siswa' : 'Guru'}
+              </h2>
+              <p className="mt-1 font-nunito text-sm font-semibold text-[#595147]">
+                Semua fitur bisa langsung dicoba. Progres tidak disimpan.
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="practiceName" className="font-nunito text-sm font-extrabold text-[#24201C]">
+                Masukkan Nama Kamu
+              </label>
+              <input
+                id="practiceName"
+                type="text"
+                autoFocus
+                maxLength={50}
+                value={practiceName}
+                onChange={(e) => {
+                  setPracticeName(e.target.value);
+                  if (practiceError) setPracticeError('');
+                }}
+                placeholder={practiceRole === 'student' ? 'Contoh: Bima' : 'Contoh: Ibu Ani'}
+                className="w-full rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3.5 py-2.5 font-nunito text-[15px] font-semibold text-[#24201C] outline-none placeholder:text-[#8E8579] focus:border-[#1D63B8]"
+              />
+            </div>
+
+            {practiceError && (
+              <div
+                role="alert"
+                className="w-full rounded-xl border border-[#C23B2B] bg-[#FDECEC] px-3.5 py-2.5 font-nunito text-xs font-extrabold text-[#B42318]"
+              >
+                {practiceError}
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setPracticeRole(null);
+                  setPracticeName('');
+                  setPracticeError('');
+                }}
+                className="cursor-pointer rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-4 py-2.5 font-nunito text-sm font-extrabold text-[#24201C] shadow-[0_3px_0_0_#DDD0B8] transition hover:-translate-y-0.5 active:translate-y-[2px] active:shadow-none"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                className="cursor-pointer rounded-xl border-2 border-[#12417A] bg-gradient-to-r from-[#1D63B8] to-[#4D90D4] px-5 py-2.5 font-nunito text-sm font-extrabold text-[#FFFDF8] shadow-[0_4px_0_0_#12417A] transition hover:brightness-105 active:translate-y-1 active:shadow-none"
+              >
+                Mulai Latihan →
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </NotebookLayout>
   );
 }

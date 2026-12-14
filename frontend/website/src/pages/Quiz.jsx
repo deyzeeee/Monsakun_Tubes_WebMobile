@@ -15,6 +15,7 @@ import {
   gradeOffline,
   queueOfflineAttempt,
 } from '../services/offlineSync';
+import { getGuestQuestionsForLevel, recordGuestAttempt } from '../services/guestStore';
 
 const DOUBLE_TAP_MS = 350;
 
@@ -91,7 +92,7 @@ export default function Quiz() {
       let rawQuestions = [];
 
       if (isGuest) {
-        rawQuestions = getPracticeQuestions().filter((q) => q.levelId === levelId);
+        rawQuestions = getGuestQuestionsForLevel(levelId);
       } else {
         try {
           const res = await api.getQuestions(token, { levelId, grade: 4 });
@@ -119,9 +120,7 @@ export default function Quiz() {
       );
 
       const totalCount = rawQuestions.length;
-      const unanswered = isGuest
-        ? rawQuestions
-        : rawQuestions.filter((q) => !q.isAttempted && !queuedIds.has(q.id));
+      const unanswered = rawQuestions.filter((q) => !q.isAttempted && !queuedIds.has(q.id));
 
       setTotalInLevel(totalCount);
       setAlreadyDoneCount(totalCount - unanswered.length);
@@ -275,6 +274,16 @@ export default function Quiz() {
 
     if (isGuest) {
       resultPayload = gradeOffline(currentQuestion, selectedCardIds);
+      recordGuestAttempt({
+        levelId,
+        questionId: currentQuestion.id,
+        selectedCardIds,
+        isCorrect: Boolean(resultPayload?.isCorrect),
+        matchedAnswerIndex: resultPayload?.matchedAnswerIndex ?? -1,
+        scoreEarned: Number(resultPayload?.scoreEarned) || 0,
+        durationSeconds,
+        submittedAt: new Date().toISOString(),
+      });
     } else {
       try {
         const res = await api.submitAttempt(token, {
@@ -400,7 +409,7 @@ export default function Quiz() {
           onClick={() => navigate('/student')}
           className="cursor-pointer rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3.5 py-2.5 font-nunito text-sm font-extrabold text-[#24201C] shadow-[0_3px_0_0_#DDD0B8] transition hover:-translate-y-0.5"
         >
-          ← Pilih Level
+          ← Kembali
         </button>
       }
     >
@@ -434,7 +443,7 @@ export default function Quiz() {
                 onClick={() => navigate('/student')}
                 className="cursor-pointer rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-5 py-3 font-nunito text-sm font-extrabold text-[#24201C] shadow-[0_3px_0_0_#DDD0B8]"
               >
-                Pilih Level Lain
+                ← Kembali
               </button>
             </div>
           </div>

@@ -7,25 +7,36 @@ import {
   flushOfflineQueue,
   getOfflineQueue,
 } from '../services/offlineSync';
+import { resetGuestStore } from '../services/guestStore';
 
 const SESSION_KEY = 'monsakun_auth_session_v2';
 const AuthContextValue = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [session, setSession] = useState(() => safeStorage.getJSON(SESSION_KEY, null));
-  const [loading, setLoading] = useState(() => Boolean(safeStorage.getJSON(SESSION_KEY, null)?.token));
+  const [session, setSession] = useState(() => {
+    const saved = safeStorage.getJSON(SESSION_KEY, null);
+    if (saved?.user?.isGuest) {
+      safeStorage.remove(SESSION_KEY);
+      return null;
+    }
+    return saved;
+  });
+  const [loading, setLoading] = useState(() => {
+    const saved = safeStorage.getJSON(SESSION_KEY, null);
+    return Boolean(saved?.token && !saved?.user?.isGuest);
+  });
   const [isOnline, setIsOnline] = useState(
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
   const [dbMode, setDbMode] = useState('checking');
   const [pendingSyncCount, setPendingSyncCount] = useState(() => {
     const saved = safeStorage.getJSON(SESSION_KEY, null);
-    return saved?.user?.id ? getOfflineQueue(saved.user.id).length : 0;
+    return !saved?.user?.isGuest && saved?.user?.id ? getOfflineQueue(saved.user.id).length : 0;
   });
 
   const persistSession = useCallback((nextSession) => {
     setSession(nextSession);
-    if (nextSession) {
+    if (nextSession && !nextSession.user?.isGuest) {
       safeStorage.setJSON(SESSION_KEY, nextSession);
     } else {
       safeStorage.remove(SESSION_KEY);
@@ -162,13 +173,15 @@ export function AuthProvider({ children }) {
   );
 
   const enterGuest = useCallback(
-    (role = 'student') => {
+    (role = 'student', customName = '') => {
+      resetGuestStore();
+      const cleanName = String(customName || '').trim();
       const guestUser =
         role === 'teacher'
           ? {
               id: 'guest-teacher',
               username: 'guru_latihan',
-              name: 'Guru',
+              name: cleanName || 'Guru',
               role: 'teacher',
               grade: null,
               className: 'Latihan',
@@ -177,7 +190,7 @@ export function AuthProvider({ children }) {
           : {
               id: 'guest-student',
               username: 'siswa_latihan',
-              name: 'Siswa',
+              name: cleanName || 'Siswa',
               role: 'student',
               grade: 4,
               className: 'Latihan',
@@ -191,6 +204,7 @@ export function AuthProvider({ children }) {
   );
 
   const logout = useCallback(() => {
+    resetGuestStore();
     clearUserOfflineBundle();
     persistSession(null);
     setPendingSyncCount(0);

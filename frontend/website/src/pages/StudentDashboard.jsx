@@ -9,8 +9,8 @@ import {
   getCachedBundle,
   getOfflineQueue,
   getPracticeLevels,
-  getPracticeQuestions,
 } from '../services/offlineSync';
+import { getGuestLevelsWithProgress } from '../services/guestStore';
 import trophyImg from '../assets/trophy.png';
 
 const DIFFICULTY_STYLES = {
@@ -41,13 +41,12 @@ export default function StudentDashboard() {
     async function loadDashboard() {
       setLoading(true);
       if (isGuest) {
-        const practiceQs = getPracticeQuestions();
-        const practiceLvls = getPracticeLevels(practiceQs);
+        const guestData = getGuestLevelsWithProgress();
         if (!active) return;
-        setLevels(practiceLvls);
-        setAvailableTotal(practiceQs.length);
-        setAttemptedTotal(0);
-        setTotalScore(0);
+        setLevels(guestData.levels);
+        setAvailableTotal(guestData.availableTotal);
+        setAttemptedTotal(guestData.attemptedTotal);
+        setTotalScore(guestData.totalScore);
         setLoading(false);
         return;
       }
@@ -160,7 +159,7 @@ export default function StudentDashboard() {
             </h1>
             <p className="mt-1 font-nunito text-sm font-bold text-[#595147]">
               {isGuest
-                ? 'Bebas coba level mana saja. Skor tidak disimpan.'
+                ? 'Semua fitur bisa dicoba. Progres tidak disimpan.'
                 : 'Setiap soal hanya bisa dikerjakan 1 kali.'}
             </p>
           </div>
@@ -170,14 +169,12 @@ export default function StudentDashboard() {
               <p className="font-nunito text-xs font-extrabold text-[#7A4F00]">Total Skor</p>
               <p className="font-fredoka text-2xl font-bold text-[#24201C]">{totalScore}</p>
             </div>
-            {!isGuest && (
-              <div className="rounded-[16px] border-2 border-[#1D63B8] bg-[#E6F1FC] px-4 py-3 text-center">
-                <p className="font-nunito text-xs font-extrabold text-[#144B8E]">Progres</p>
-                <p className="font-fredoka text-2xl font-bold text-[#1D63B8]">
-                  {attemptedTotal}/{availableTotal}
-                </p>
-              </div>
-            )}
+            <div className="rounded-[16px] border-2 border-[#1D63B8] bg-[#E6F1FC] px-4 py-3 text-center">
+              <p className="font-nunito text-xs font-extrabold text-[#144B8E]">Progres</p>
+              <p className="font-fredoka text-2xl font-bold text-[#1D63B8]">
+                {attemptedTotal}/{availableTotal}
+              </p>
+            </div>
           </div>
         </div>
 
@@ -213,7 +210,7 @@ export default function StudentDashboard() {
               const totalQ = lvl.totalQuestions || 10;
               const attemptedQ = lvl.progress?.attemptedQuestions || 0;
               const solvedQ = lvl.progress?.solvedQuestions || 0;
-              const isLockedCompleted = !isGuest && totalQ > 0 && attemptedQ >= totalQ;
+              const isLockedCompleted = totalQ > 0 && attemptedQ >= totalQ;
               const pct = totalQ > 0 ? Math.round((attemptedQ / totalQ) * 100) : 0;
               const badgeCls =
                 DIFFICULTY_STYLES[lvl.difficulty] || DIFFICULTY_STYLES.mudah;
@@ -244,22 +241,20 @@ export default function StudentDashboard() {
                   </div>
 
                   <div>
-                    {!isGuest && (
-                      <div className="mb-3">
-                        <div className="mb-1 flex justify-between font-nunito text-xs font-extrabold text-[#595147]">
-                          <span>
-                            {attemptedQ}/{totalQ} soal · Benar {solvedQ}
-                          </span>
-                          <span>{pct}%</span>
-                        </div>
-                        <div className="h-2.5 overflow-hidden rounded-full border border-[#DDD0B8] bg-[#F2E9D8]">
-                          <div
-                            className="h-full rounded-full bg-gradient-to-r from-[#1D63B8] to-[#4D90D4]"
-                            style={{ width: `${pct}%` }}
-                          />
-                        </div>
+                    <div className="mb-3">
+                      <div className="mb-1 flex justify-between font-nunito text-xs font-extrabold text-[#595147]">
+                        <span>
+                          {attemptedQ}/{totalQ} soal · Benar {solvedQ}
+                        </span>
+                        <span>{pct}%</span>
                       </div>
-                    )}
+                      <div className="h-2.5 overflow-hidden rounded-full border border-[#DDD0B8] bg-[#F2E9D8]">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-[#1D63B8] to-[#4D90D4]"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
 
                     <button
                       type="button"
@@ -273,7 +268,7 @@ export default function StudentDashboard() {
                     >
                       {isLockedCompleted
                         ? 'Sudah Selesai'
-                        : attemptedQ > 0 && !isGuest
+                        : attemptedQ > 0
                           ? `Lanjutkan (${totalQ - attemptedQ} tersisa) →`
                           : `Mulai (${totalQ} Soal) →`}
                     </button>
