@@ -22,9 +22,9 @@ const EMPTY_CARDS = {
 
 const DB_BADGE_MAP = {
   supabase: { label: 'Supabase Cloud', cls: 'border-[#237A45] bg-[#E8F7EE] text-[#237A45]' },
-  json: { label: 'JSON Lokal', cls: 'border-[#1D63B8] bg-[#E6F1FC] text-[#144B8E]' },
-  memory: { label: 'In-Memory', cls: 'border-[#1D63B8] bg-[#E6F1FC] text-[#144B8E]' },
-  latihan: { label: 'Sandbox Latihan', cls: 'border-[#F5B82E] bg-[#FEF3D1] text-[#7A4F00]' },
+  json: { label: 'Penyimpanan Lokal', cls: 'border-[#1D63B8] bg-[#E6F1FC] text-[#144B8E]' },
+  memory: { label: 'Memori Lokal', cls: 'border-[#1D63B8] bg-[#E6F1FC] text-[#144B8E]' },
+  latihan: { label: 'Mode Latihan', cls: 'border-[#F5B82E] bg-[#FEF3D1] text-[#7A4F00]' },
 };
 
 export default function TeacherDashboard() {
@@ -199,7 +199,7 @@ export default function TeacherDashboard() {
   async function handleAddStudent(e) {
     e.preventDefault();
     if (!newStudent.name.trim() || !newStudent.username.trim()) {
-      showNotice('Nama lengkap dan username siswa wajib diisi.', true);
+      showNotice('Nama dan username wajib diisi.', true);
       return;
     }
 
@@ -220,7 +220,7 @@ export default function TeacherDashboard() {
       setStudents(updated);
       setNewStudent({ name: '', username: '', password: 'password123', className: '4A' });
       setShowAddStudent(false);
-      showNotice(`Siswa ${created.name} ditambahkan ke mode latihan.`);
+      showNotice(`${created.name} berhasil ditambahkan.`);
       return;
     }
 
@@ -234,7 +234,7 @@ export default function TeacherDashboard() {
       });
       setNewStudent({ name: '', username: '', password: 'password123', className: '4A' });
       setShowAddStudent(false);
-      showNotice('Akun siswa baru berhasil ditambahkan ke database.');
+      showNotice('Siswa berhasil ditambahkan.');
       await loadAllData();
     } catch (err) {
       showNotice(err.message || 'Gagal menambah siswa.', true);
@@ -250,13 +250,13 @@ export default function TeacherDashboard() {
       );
       savePracticeStudents(updated);
       setStudents(updated);
-      showNotice(`Akses 1× untuk ${student.name} berhasil di-reset (mode latihan).`);
+      showNotice(`Akses ${student.name} berhasil direset.`);
       return;
     }
 
     try {
       await api.resetStudentAttempts(token, student.id);
-      showNotice(`Akses pengerjaan 1× untuk ${student.name} berhasil di-reset.`);
+      showNotice(`Akses ${student.name} berhasil direset.`);
       await loadAllData();
     } catch (err) {
       showNotice(err.message || 'Gagal mereset akses siswa.', true);
@@ -269,14 +269,14 @@ export default function TeacherDashboard() {
       savePracticeStudents(updated);
       setStudents(updated);
       setConfirmDeleteStudentId(null);
-      showNotice('Data siswa dihapus dari mode latihan.');
+      showNotice('Siswa berhasil dihapus.');
       return;
     }
 
     try {
       await api.deleteAdminStudent(token, studentId);
       setConfirmDeleteStudentId(null);
-      showNotice('Akun siswa dan riwayatnya berhasil dihapus.');
+      showNotice('Siswa berhasil dihapus.');
       await loadAllData();
     } catch (err) {
       showNotice(err.message || 'Gagal menghapus siswa.', true);
@@ -303,7 +303,7 @@ export default function TeacherDashboard() {
     link.download = 'rekap-nilai-monsakun.csv';
     link.click();
     URL.revokeObjectURL(url);
-    showNotice('File rekap-nilai-monsakun.csv berhasil diunduh.');
+    showNotice('Rekap CSV berhasil diunduh.');
   }
 
   function startEditQuestion(q) {
@@ -322,7 +322,7 @@ export default function TeacherDashboard() {
           ? q.validAnswers.map((seq) => [...seq])
           : [['A', 'B', 'C']],
     });
-    showNotice(`Sedang mengedit soal: ${q.targetEquation || q.instruction}`);
+    showNotice(`Mengedit soal: ${q.targetEquation || q.instruction}`);
   }
 
   function resetQuestionForm() {
@@ -362,7 +362,7 @@ export default function TeacherDashboard() {
   async function handleSaveQuestion(e) {
     e.preventDefault();
     if (!qForm.instruction.trim()) {
-      showNotice('Pertanyaan / persamaan target wajib diisi.', true);
+      showNotice('Pertanyaan soal wajib diisi.', true);
       return;
     }
 
@@ -375,7 +375,7 @@ export default function TeacherDashboard() {
     for (let i = 0; i < qForm.validAnswers.length; i += 1) {
       const seq = qForm.validAnswers[i];
       if (new Set(seq).size !== 3) {
-        showNotice(`Kunci jawaban #${i + 1} tidak boleh memakai huruf kartu yang sama dua kali.`, true);
+        showNotice(`Kunci #${i + 1} tidak boleh memakai kartu yang sama.`, true);
         return;
       }
     }
@@ -403,7 +403,7 @@ export default function TeacherDashboard() {
             ? { ...q, ...payload, totalValidAnswers: payload.validAnswers.length }
             : q
         );
-        showNotice('Soal berhasil diperbarui (mode latihan).');
+        showNotice('Soal berhasil diperbarui.');
       } else {
         const created = {
           id: `sandbox-q-${Date.now()}`,
@@ -413,7 +413,7 @@ export default function TeacherDashboard() {
           totalValidAnswers: payload.validAnswers.length,
         };
         nextList = [...questions, created];
-        showNotice('Soal baru berhasil ditambahkan (mode latihan).');
+        showNotice('Soal berhasil ditambahkan.');
       }
       savePracticeQuestions(nextList);
       setQuestions(nextList);
@@ -424,10 +424,10 @@ export default function TeacherDashboard() {
     try {
       if (editingQuestionId) {
         await api.updateQuestion(token, editingQuestionId, payload);
-        showNotice('Soal berhasil diperbarui di database.');
+        showNotice('Soal berhasil diperbarui.');
       } else {
         await api.createQuestion(token, payload);
-        showNotice('Soal baru berhasil disimpan ke database.');
+        showNotice('Soal berhasil ditambahkan.');
       }
       resetQuestionForm();
       await loadAllData();
@@ -441,13 +441,13 @@ export default function TeacherDashboard() {
       const next = questions.filter((q) => q.id !== questionId);
       savePracticeQuestions(next);
       setQuestions(next);
-      showNotice('Soal dihapus (mode latihan).');
+      showNotice('Soal berhasil dihapus.');
       return;
     }
 
     try {
       await api.deleteQuestion(token, questionId);
-      showNotice('Soal berhasil dihapus dari database.');
+      showNotice('Soal berhasil dihapus.');
       await loadAllData();
     } catch (err) {
       showNotice(err.message || 'Gagal menghapus soal.', true);
@@ -478,7 +478,7 @@ export default function TeacherDashboard() {
 
         {isGuest && (
           <div className="rounded-[14px] border-2 border-[#F5B82E] bg-[#FEF3D1] px-4 py-3 font-nunito text-xs font-extrabold text-[#7A4F00]">
-            Kamu sedang berada di Mode Latihan Guru. Perubahan data hanya tersimpan sementara di browser dan tidak mengubah database asli.
+            Mode latihan: perubahan hanya tersimpan sementara di browser ini.
           </div>
         )}
 
@@ -523,9 +523,9 @@ export default function TeacherDashboard() {
         {/* Tab Navigasi */}
         <div className="grid w-full max-w-[600px] grid-cols-3 gap-1.5 rounded-[14px] border-2 border-[#DDD0B8] bg-[#F2E9D8] p-1">
           {[
-            { id: 'students', label: 'Data Siswa & Ranking' },
-            { id: 'questions', label: 'Kelola Soal' },
-            { id: 'analytics', label: 'Analitik Soal' },
+            { id: 'students', label: 'Data Siswa' },
+            { id: 'questions', label: 'Bank Soal' },
+            { id: 'analytics', label: 'Statistik Soal' },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -651,7 +651,7 @@ export default function TeacherDashboard() {
                           <p className="mt-1 font-nunito text-xs font-bold text-[#595147]">
                             Skor: {st.totalScore || 0} poin · Benar: {st.solvedQuestionsCount || 0}/
                             {st.totalAttempts || 0} ({st.accuracyPercent || 0}%) · Status:{' '}
-                            {st.isLocked || st.totalAttempts > 0 ? 'Terkunci (1×)' : 'Belum Mengerjakan'}
+                            {st.isLocked || st.totalAttempts > 0 ? 'Sudah mengerjakan' : 'Belum mengerjakan'}
                           </p>
                         </div>
 
@@ -705,7 +705,7 @@ export default function TeacherDashboard() {
                 <section className="flex flex-col gap-4 rounded-[20px] border-2 border-[#DDD0B8] bg-[#FFFDF8] p-5 shadow-[0_5px_0_0_#DDD0B8] sm:p-[26px]">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <h2 className="font-fredoka text-xl font-bold text-[#24201C]">
-                      Bank Soal Monsakun ({filteredQuestions.length} soal)
+                      Daftar Soal ({filteredQuestions.length})
                     </h2>
 
                     <div className="flex flex-wrap gap-1.5">
@@ -795,7 +795,7 @@ export default function TeacherDashboard() {
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="font-fredoka text-xl font-bold text-[#144B8E]">
-                      {editingQuestionId ? 'Edit Soal Monsakun' : 'Tambah Soal Baru'}
+                      {editingQuestionId ? 'Edit Soal' : 'Tambah Soal Baru'}
                     </h2>
                     {editingQuestionId && (
                       <button
@@ -823,12 +823,12 @@ export default function TeacherDashboard() {
                     </label>
 
                     <label className="flex flex-col gap-1 font-nunito text-sm font-extrabold text-[#24201C] sm:col-span-3">
-                      Pertanyaan / Persamaan Target
+                      Pertanyaan / Soal
                       <input
                         type="text"
                         value={qForm.instruction}
                         onChange={(e) => setQForm((p) => ({ ...p, instruction: e.target.value }))}
-                        placeholder="Contoh: 6 + 4 = ? (Susunlah cerita penjumlahan beserta hasilnya!)"
+                        placeholder="Contoh: 6 + 4 = ?"
                         className="rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3.5 py-2.5 font-semibold"
                       />
                     </label>
@@ -836,7 +836,7 @@ export default function TeacherDashboard() {
 
                   <div>
                     <p className="mb-2 font-nunito text-sm font-extrabold text-[#24201C]">
-                      6 Kartu Kalimat (A–F)
+                      Kartu Kalimat (A–F)
                     </p>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       {CARD_IDS.map((cid) => (
@@ -866,14 +866,14 @@ export default function TeacherDashboard() {
                   <div className="rounded-[16px] border-2 border-[#1D63B8] bg-[#E6F1FC] p-4">
                     <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                       <p className="font-nunito text-sm font-extrabold text-[#144B8E]">
-                        Kunci Jawaban Benar (Mendukung &gt; 1 Jawaban)
+                        Kunci Jawaban
                       </p>
                       <button
                         type="button"
                         onClick={addAlternativeKey}
                         className="cursor-pointer rounded-lg border border-[#144B8E] bg-[#FFFDF8] px-3 py-1 font-nunito text-xs font-extrabold text-[#144B8E]"
                       >
-                        + Tambah Alternatif Jawaban
+                        + Tambah Alternatif
                       </button>
                     </div>
 
@@ -912,12 +912,12 @@ export default function TeacherDashboard() {
                   </div>
 
                   <label className="flex flex-col gap-1 font-nunito text-sm font-extrabold text-[#24201C]">
-                    Penjelasan Singkat (Opsional)
+                    Catatan / Penjelasan (Opsional)
                     <input
                       type="text"
                       value={qForm.explanation}
                       onChange={(e) => setQForm((p) => ({ ...p, explanation: e.target.value }))}
-                      placeholder="Contoh: Kedua kalimat jumlah awal boleh dibalik karena penjumlahan bersifat komutatif."
+                      placeholder="Contoh: Dua kalimat awal boleh dibalik."
                       className="rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3.5 py-2.5 font-semibold"
                     />
                   </label>
@@ -936,7 +936,7 @@ export default function TeacherDashboard() {
             {activeTab === 'analytics' && (
               <section className="flex flex-col gap-4 rounded-[20px] border-2 border-[#DDD0B8] bg-[#FFFDF8] p-5 shadow-[0_5px_0_0_#DDD0B8] sm:p-[26px]">
                 <h2 className="font-fredoka text-xl font-bold text-[#24201C]">
-                  Analitik Distribusi Jawaban per Soal
+                  Statistik Jawaban per Soal
                 </h2>
 
                 <select
@@ -978,7 +978,7 @@ export default function TeacherDashboard() {
 
                     <div className="flex flex-col gap-2">
                       <p className="font-nunito text-sm font-extrabold text-[#24201C]">
-                        Distribusi Variasi Kunci Jawaban yang Dipilih Siswa:
+                        Pilihan Jawaban Benar Siswa:
                       </p>
                       {(questionStats.answerDistribution || []).map((item) => {
                         const pct =

@@ -118,8 +118,8 @@ export function AuthProvider({ children }) {
       if (expectedRole && user.role !== expectedRole) {
         throw new Error(
           expectedRole === 'teacher'
-            ? 'Akun ini terdaftar sebagai Siswa. Silakan pilih tab Siswa untuk masuk.'
-            : 'Akun ini terdaftar sebagai Guru. Silakan pilih tab Guru untuk masuk.'
+            ? 'Akun ini terdaftar sebagai Siswa. Pindah ke tab Siswa.'
+            : 'Akun ini terdaftar sebagai Guru. Pindah ke tab Guru.'
         );
       }
 
@@ -168,16 +168,16 @@ export function AuthProvider({ children }) {
           ? {
               id: 'guest-teacher',
               username: 'guru_latihan',
-              name: 'Guru (Mode Latihan)',
+              name: 'Guru',
               role: 'teacher',
               grade: null,
-              className: 'Mode Latihan',
+              className: 'Latihan',
               isGuest: true,
             }
           : {
               id: 'guest-student',
               username: 'siswa_latihan',
-              name: 'Siswa Latihan',
+              name: 'Siswa',
               role: 'student',
               grade: 4,
               className: 'Latihan',

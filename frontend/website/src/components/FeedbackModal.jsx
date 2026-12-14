@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import benarImg from '../assets/benar.png';
+import salahImg from '../assets/salah.png';
 
 export default function FeedbackModal({
   open,
@@ -36,22 +38,11 @@ export default function FeedbackModal({
             : 'border-[#D97706] bg-[#FFFDF8]'
         }`}
       >
-        {/* Slot kosong aset gambar manual (tanpa Gen-AI) */}
-        <div
-          className={`mx-auto mb-3 flex h-[112px] w-[112px] flex-col items-center justify-center rounded-full border-2 border-dashed p-3 ${
-            isCorrect
-              ? 'border-[#237A45] bg-[#E8F7EE] text-[#237A45]'
-              : 'border-[#D97706] bg-[#FEF3D1] text-[#9A5B00]'
-          }`}
-          aria-label={isCorrect ? 'Slot aset jawaban benar' : 'Slot aset jawaban salah'}
-        >
-          <span className="font-fredoka text-sm font-bold">
-            {isCorrect ? 'Aset Benar' : 'Aset Salah'}
-          </span>
-          <span className="mt-0.5 font-nunito text-[11px] font-bold opacity-80">
-            Manual Asset
-          </span>
-        </div>
+        <img
+          src={isCorrect ? benarImg : salahImg}
+          alt={isCorrect ? 'Jawaban benar' : 'Jawaban belum tepat'}
+          className="mx-auto mb-3 h-[124px] w-[124px] object-contain drop-shadow-[0_4px_10px_rgba(36,32,28,0.12)]"
+        />
 
         <h3
           id="feedback-modal-title"
@@ -59,7 +50,7 @@ export default function FeedbackModal({
             isCorrect ? 'text-[#237A45]' : 'text-[#B45309]'
           }`}
         >
-          {isCorrect ? 'Jawaban kamu benar!' : 'Jawaban kamu belum tepat!'}
+          {isCorrect ? 'Jawaban benar!' : 'Belum tepat'}
         </h3>
 
         {isCorrect && (
@@ -68,9 +59,11 @@ export default function FeedbackModal({
           </p>
         )}
 
-        <p className="mx-auto mt-2 max-w-[430px] font-nunito text-sm font-bold leading-relaxed text-[#595147]">
-          {feedbackMessage}
-        </p>
+        {feedbackMessage && (
+          <p className="mx-auto mt-2 max-w-[430px] font-nunito text-sm font-bold leading-relaxed text-[#595147]">
+            {feedbackMessage}
+          </p>
+        )}
 
         {/* Tombol lihat jawaban benar (khusus saat jawaban salah) */}
         {!isCorrect && (
@@ -86,7 +79,7 @@ export default function FeedbackModal({
             {showCorrectAnswer && (
               <div className="mt-3.5 rounded-[16px] border-2 border-[#1D63B8] bg-[#E6F1FC] p-4 text-left">
                 <h4 className="mb-2.5 font-fredoka text-base font-bold text-[#144B8E]">
-                  Susunan jawaban yang benar
+                  Jawaban yang benar
                 </h4>
 
                 {primaryAnswer.length > 0 ? (
@@ -105,7 +98,7 @@ export default function FeedbackModal({
                     {alternatives.length > 0 && (
                       <div className="mt-3 border-t border-dashed border-[#8DBCEB] pt-2.5">
                         <p className="font-nunito text-xs font-extrabold text-[#144B8E]">
-                          Alternatif susunan benar lainnya:
+                          Cara benar lainnya:
                         </p>
                         {alternatives.map((seq, idx) => (
                           <p
@@ -121,7 +114,7 @@ export default function FeedbackModal({
                 ) : (
                   <p className="font-nunito text-xs font-bold text-[#144B8E]">
                     {offlinePendingReveal
-                      ? 'Kamu sedang offline. Jawabanmu sudah tersimpan aman — kunci jawaban lengkap dan skor resmi akan tampil otomatis setelah tersinkronisasi ke server.'
+                      ? 'Sedang offline. Kunci jawaban muncul setelah tersinkron ke server.'
                       : 'Kunci jawaban tidak tersedia.'}
                   </p>
                 )}
@@ -142,7 +135,7 @@ export default function FeedbackModal({
             onClick={onContinue}
             className="w-full cursor-pointer rounded-xl border-2 border-[#12417A] bg-gradient-to-r from-[#1D63B8] to-[#4D90D4] px-5 py-3 font-nunito text-[15px] font-extrabold text-white shadow-[0_4px_0_0_#12417A] transition hover:brightness-105 active:translate-y-1 active:shadow-none sm:w-auto sm:min-w-[200px]"
           >
-            {isLastQuestion ? 'Lihat Hasil & Peringkat →' : 'Soal Berikutnya →'}
+            {isLastQuestion ? 'Lihat Hasil →' : 'Soal Berikutnya →'}
           </button>
         </div>
       </section>

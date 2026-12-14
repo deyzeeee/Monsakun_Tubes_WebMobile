@@ -72,10 +72,12 @@ export default function Quiz() {
 
   const lastTapRef = useRef({ index: -1, time: 0 });
   const questionStartRef = useRef(Date.now());
+  const hintTimerRef = useRef(null);
 
   useEffect(() => {
     startChillBgm();
     return () => {
+      clearTimeout(hintTimerRef.current);
       setPopupBgmDuck(false);
     };
   }, [startChillBgm, setPopupBgmDuck]);
@@ -197,7 +199,7 @@ export default function Quiz() {
     });
     setSelectedCard(null);
     setPulsedSlot(-1);
-    setInstructionHint('Kartu dikembalikan ke pilihan.');
+    setInstructionHint('');
     playRemoveSfx();
   }
 
@@ -205,7 +207,7 @@ export default function Quiz() {
     if (modalState.open || submitting) return;
     setSelectedCard((prev) => (prev?.id === card.id ? null : card));
     lastTapRef.current = { index: -1, time: 0 };
-    setInstructionHint(`Kartu dipilih. Ketuk kotak Langkah 1, 2, atau 3 untuk menaruhnya.`);
+    setInstructionHint('');
   }
 
   function handleSlotClick(slotIndex) {
@@ -225,11 +227,18 @@ export default function Quiz() {
       now - lastTapRef.current.time <= DOUBLE_TAP_MS
     ) {
       lastTapRef.current = { index: -1, time: 0 };
+      clearTimeout(hintTimerRef.current);
       removeSlotCard(slotIndex);
     } else {
       lastTapRef.current = { index: slotIndex, time: now };
       setPulsedSlot(slotIndex);
-      setInstructionHint('Ketuk 1 kali lagi (double tap) pada kotak ini untuk menghapus kartu.');
+      setInstructionHint('Ketuk sekali lagi untuk melepas kartu.');
+      clearTimeout(hintTimerRef.current);
+      hintTimerRef.current = setTimeout(() => {
+        setInstructionHint((curr) =>
+          curr === 'Ketuk sekali lagi untuk melepas kartu.' ? '' : curr
+        );
+      }, 1800);
       setTimeout(() => {
         setPulsedSlot((curr) => (curr === slotIndex ? -1 : curr));
       }, 340);
@@ -242,7 +251,7 @@ export default function Quiz() {
     setSlots([null, null, null]);
     setSelectedCard(null);
     lastTapRef.current = { index: -1, time: 0 };
-    setInstructionHint('Kartu berhasil diacak ulang.');
+    setInstructionHint('');
   }
 
   function handleKeyDown(event) {
@@ -402,15 +411,15 @@ export default function Quiz() {
       >
         {loading ? (
           <div className="rounded-[20px] border-2 border-[#DDD0B8] bg-[#FFFDF8] p-8 text-center shadow-[0_5px_0_0_#DDD0B8]">
-            <p className="font-fredoka text-lg font-bold text-[#1D63B8]">Menyiapkan soal...</p>
+            <p className="font-fredoka text-lg font-bold text-[#1D63B8]">Memuat soal...</p>
           </div>
         ) : !currentQuestion ? (
           <div className="flex flex-col items-center gap-4 rounded-[20px] border-2 border-[#DDD0B8] bg-[#FFFDF8] p-8 text-center shadow-[0_5px_0_0_#DDD0B8]">
             <h1 className="font-fredoka text-2xl font-bold text-[#1D63B8]">
-              Semua soal di level ini sudah dikerjakan!
+              Level ini sudah selesai
             </h1>
             <p className="max-w-[460px] font-nunito text-sm font-bold text-[#595147]">
-              Setiap siswa hanya diperbolehkan mengerjakan 1 kali per soal. Kamu bisa melihat papan peringkat atau mencoba level lainnya.
+              Semua soal di level ini sudah kamu kerjakan.
             </p>
             <div className="flex flex-wrap justify-center gap-3">
               <button
@@ -418,7 +427,7 @@ export default function Quiz() {
                 onClick={() => navigate('/leaderboard')}
                 className="cursor-pointer rounded-xl border-2 border-[#12417A] bg-gradient-to-r from-[#1D63B8] to-[#4D90D4] px-5 py-3 font-nunito text-sm font-extrabold text-white shadow-[0_4px_0_0_#12417A]"
               >
-                Lihat Peringkat 🏆
+                Lihat Peringkat
               </button>
               <button
                 type="button"
@@ -462,11 +471,11 @@ export default function Quiz() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span className="rounded-lg bg-[#F5B82E] px-3 py-[5px] font-nunito text-xs font-extrabold text-[#24201C]">
-                      Level {levelId.replace('lvl-', '')} · Susun Cerita
+                      Level {levelId.replace('lvl-', '')}
                     </span>
                     {currentQuestion.totalValidAnswers > 1 && (
                       <span className="rounded-lg border border-[#1D63B8] bg-[#E6F1FC] px-2.5 py-1 font-nunito text-xs font-extrabold text-[#144B8E]">
-                        Multi-Jawaban ({currentQuestion.totalValidAnswers} cara)
+                        {currentQuestion.totalValidAnswers} cara benar
                       </span>
                     )}
                   </div>
@@ -481,14 +490,13 @@ export default function Quiz() {
               </div>
 
               {/* Dynamic Instruction Bar */}
-              <div className="rounded-[10px] border border-[#1D63B8] bg-[#E6F1FC] px-3.5 py-2.5">
-                <p className="font-nunito text-sm font-bold text-[#144B8E]">
-                  {instructionHint ||
-                    (selectedCard
-                      ? `Kartu "${selectedCard.text}" dipilih. Sekarang ketuk kotak Langkah 1, 2, atau 3.`
-                      : 'Seret atau ketuk kartu cerita ke kotak langkah. Ketuk 2× (double tap) pada kotak jawaban untuk menghapus.')}
-                </p>
-              </div>
+              {(instructionHint || selectedCard) && (
+                <div className="rounded-[10px] border border-[#1D63B8] bg-[#E6F1FC] px-3.5 py-2.5">
+                  <p className="font-nunito text-sm font-bold text-[#144B8E]">
+                    {instructionHint || 'Pilih kotak Langkah 1, 2, atau 3 untuk menaruh kartu.'}
+                  </p>
+                </div>
+              )}
 
               {/* Answer Slots */}
               <div className="flex flex-wrap items-center gap-2">
@@ -496,7 +504,7 @@ export default function Quiz() {
                   Jawaban kamu
                 </p>
                 <p className="font-nunito text-[12px] font-bold text-[#595147]">
-                  (ketuk 2× pada kotak terisi untuk hapus)
+                  ({filledCount > 0 ? 'Ketuk 2× untuk melepas kartu' : 'Seret atau ketuk kartu ke kotak di bawah'})
                 </p>
               </div>
 
@@ -527,7 +535,7 @@ export default function Quiz() {
                       }
                     }}
                     onClick={() => handleSlotClick(index)}
-                    title={card ? 'Ketuk 2× untuk menghapus kartu' : `Taruh di Langkah ${index + 1}`}
+                    title={card ? 'Ketuk 2× untuk melepas' : `Taruh di Langkah ${index + 1}`}
                     className={`flex min-h-[114px] cursor-pointer flex-col items-center justify-center gap-2 rounded-[14px] border-2 p-3.5 transition ${
                       pulsedSlot === index ? 'animate-tap-pulse' : ''
                     } ${
@@ -556,7 +564,7 @@ export default function Quiz() {
 
               {/* Story Cards Tray */}
               <p className="font-nunito text-[15px] font-extrabold text-[#24201C]">
-                Pilih kartu cerita
+                Pilihan kartu
               </p>
 
               <div
@@ -591,7 +599,7 @@ export default function Quiz() {
                             : 'cursor-pointer border-[#7A6E5D] bg-[#FFFDF8] text-[#24201C] shadow-[0_3px_0_0_#DDD0B8] hover:bg-[#E6F1FC]'
                       }`}
                     >
-                      {used ? 'Sudah dipakai' : card.text}
+                      {used ? 'Dipakai' : card.text}
                     </button>
                   );
                 })}
@@ -614,7 +622,7 @@ export default function Quiz() {
                   disabled={filledCount !== 3 || submitting || modalState.open}
                   className="cursor-pointer rounded-xl border-2 border-[#12417A] bg-gradient-to-r from-[#1D63B8] to-[#4D90D4] px-5 py-3 font-nunito text-[15px] font-extrabold text-white shadow-[0_4px_0_0_#12417A] transition hover:brightness-105 active:translate-y-1 active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
                 >
-                  {submitting ? 'Memeriksa...' : 'Periksa Jawaban →'}
+                  {submitting ? 'Memeriksa...' : 'Cek Jawaban →'}
                 </button>
               </div>
             </div>

@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const config = require('../config/env');
+const { isSupabaseConfigured } = require('../config/supabase');
 const { usersSeed } = require('./seed/users.seed');
 const { levelsSeed } = require('./seed/levels.seed');
 const { questionsSeed } = require('./seed/questions.seed');
@@ -9,6 +10,7 @@ const { attemptsSeed } = require('./seed/attempts.seed');
 const STORAGE_DIR = path.join(__dirname, '../../storage');
 const DB_FILE = path.join(STORAGE_DIR, 'db.json');
 const DB_TMP_FILE = path.join(STORAGE_DIR, 'db.json.tmp');
+const IS_SERVERLESS = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
 
 function clone(data) {
   return JSON.parse(JSON.stringify(data));
@@ -25,7 +27,10 @@ function buildInitialData() {
 
 class DataStore {
   constructor() {
-    this.useDisk = config.storageMode === 'json' || config.storageMode === 'auto';
+    this.useDisk =
+      !IS_SERVERLESS &&
+      (config.storageMode === 'json' ||
+        (config.storageMode === 'auto' && !isSupabaseConfigured()));
     this.data = this._load();
   }
 
@@ -49,12 +54,17 @@ class DataStore {
 
   _persist(data = this.data) {
     if (!this.useDisk) return;
-    if (!fs.existsSync(STORAGE_DIR)) {
-      fs.mkdirSync(STORAGE_DIR, { recursive: true });
+    try {
+      if (!fs.existsSync(STORAGE_DIR)) {
+        fs.mkdirSync(STORAGE_DIR, { recursive: true });
+      }
+      // Atomic write: tulis ke file sementara lalu rename agar tidak corrupt bila server mati mendadak
+      fs.writeFileSync(DB_TMP_FILE, JSON.stringify(data, null, 2), 'utf8');
+      fs.renameSync(DB_TMP_FILE, DB_FILE);
+    } catch (err) {
+      console.warn('[DataStore] Penyimpanan disk tidak tersedia, beralih ke in-memory:', err.message);
+      this.useDisk = false;
     }
-    // Atomic write: tulis ke file sementara lalu rename agar tidak corrupt bila server mati mendadak
-    fs.writeFileSync(DB_TMP_FILE, JSON.stringify(data, null, 2), 'utf8');
-    fs.renameSync(DB_TMP_FILE, DB_FILE);
   }
 
   save() {

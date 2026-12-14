@@ -45,7 +45,7 @@ const apiLimiter = createRateLimiter({
 });
 
 // Root info endpoint
-app.get('/', (_req, res) => {
+app.get(['/', '/api'], (_req, res) => {
   return sendSuccess(res, 'Selamat datang di Monsakun REST API.', {
     docs: '/api/v1/health',
     endpoints: {

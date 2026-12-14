@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import NotebookLayout from '../components/NotebookLayout';
 import { useAuth } from '../context/AuthContext';
 import { useAudio } from '../context/AudioContext';
+import loginIllustration from '../assets/loginillustration.png';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -30,7 +31,7 @@ export default function Login() {
       return;
     }
     if (mode === 'register' && fullName.trim().length < 2) {
-      setErrorMsg('Nama lengkap wajib diisi (minimal 2 karakter).');
+      setErrorMsg('Nama minimal 2 karakter.');
       return;
     }
     if (mode === 'register' && password.length < 6) {
@@ -38,7 +39,7 @@ export default function Login() {
       return;
     }
     if (mode === 'register' && role === 'teacher' && !inviteCode.trim()) {
-      setErrorMsg('Kode undangan guru wajib diisi untuk mendaftar sebagai guru.');
+      setErrorMsg('Kode undangan guru wajib diisi.');
       return;
     }
 
@@ -70,7 +71,7 @@ export default function Login() {
         navigate('/teacher');
       }
     } catch (err) {
-      setErrorMsg(err.message || 'Gagal memproses permintaan. Periksa data kamu.');
+      setErrorMsg(err.message || 'Gagal masuk. Cek lagi username dan password.');
     } finally {
       setSubmitting(false);
     }
@@ -93,50 +94,27 @@ export default function Login() {
       {isAuthenticated && user && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border-2 border-[#1D63B8] bg-[#E6F1FC] px-4 py-3">
           <p className="font-nunito text-sm font-extrabold text-[#144B8E]">
-            Kamu sedang masuk sebagai <span>{user.name}</span> ({user.role === 'teacher' ? 'Guru' : `Kelas ${user.className}`})
+            Masuk sebagai <span>{user.name}</span> ({user.role === 'teacher' ? 'Guru' : `Kelas ${user.className}`})
           </p>
           <button
             type="button"
             onClick={() => navigate(user.role === 'teacher' ? '/teacher' : '/student')}
             className="cursor-pointer rounded-xl border-2 border-[#12417A] bg-[#1D63B8] px-4 py-2 font-nunito text-xs font-extrabold text-white"
           >
-            Lanjutkan ke Dashboard →
+            Ke Dashboard →
           </button>
         </div>
       )}
 
       {/* Login Card */}
       <section className="flex w-full flex-col items-center gap-6 overflow-hidden rounded-[20px] border-2 border-[#DDD0B8] bg-[#FFFDF8] p-4 shadow-[0_5px_0_0_#DDD0B8] sm:p-6 lg:flex-row lg:items-center lg:gap-9 lg:px-[42px] lg:py-9">
-        {/* Manual Asset Placeholder */}
-        <div className="flex w-full max-w-[420px] shrink-0 flex-col items-start rounded-[18px] border-2 border-[#DDD0B8] bg-[#FEF3D1] p-3 sm:p-4 lg:h-[420px] lg:w-[420px]">
-          <div className="flex min-h-[240px] w-full flex-1 flex-col items-center justify-center gap-2 rounded-[14px] border-2 border-dashed border-[#7A6E5D] bg-[#F2E9D8] p-5 sm:min-h-[300px] lg:min-h-0">
-            <svg viewBox="0 0 30 30" className="h-[27px] w-[27px]" fill="none" aria-hidden="true">
-              <path
-                d="M7.35001 1.34998H22.35C25.6637 1.34998 28.35 4.03627 28.35 7.34998V22.35C28.35 25.6637 25.6637 28.35 22.35 28.35H7.35001C4.0363 28.35 1.35001 25.6637 1.35001 22.35V7.34998C1.35001 4.03627 4.0363 1.34998 7.35001 1.34998Z"
-                strokeWidth="2.7"
-                stroke="#595147"
-              />
-              <path
-                d="M2.25 4.5C3.49264 4.5 4.5 3.49264 4.5 2.25C4.5 1.00736 3.49264 0 2.25 0C1.00736 0 0 1.00736 0 2.25C0 3.49264 1.00736 4.5 2.25 4.5Z"
-                fill="#595147"
-                transform="translate(10 10)"
-              />
-              <path
-                d="M25.35 8.84998L17.85 1.34998L1.35001 17.85"
-                strokeWidth="2.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                stroke="#595147"
-                transform="translate(0 7)"
-              />
-            </svg>
-            <p className="text-center font-fredoka text-base font-bold text-[#24201C]">
-              Aset Gambar Utama
-            </p>
-            <p className="w-full max-w-[300px] text-center font-nunito text-xs font-bold text-[#595147]">
-              Taruh ilustrasi manual di frontend/website/src/assets/
-            </p>
-          </div>
+        {/* Ilustrasi Halaman Masuk */}
+        <div className="flex w-full max-w-[380px] shrink-0 items-center justify-center rounded-[18px] border-2 border-[#DDD0B8] bg-[#FEF3D1] p-5 sm:p-6 lg:h-[430px] lg:w-[390px]">
+          <img
+            src={loginIllustration}
+            alt="Ilustrasi Monsakun"
+            className="max-h-[260px] w-auto object-contain drop-shadow-[0_6px_12px_rgba(36,32,28,0.12)] sm:max-h-[320px] lg:max-h-[370px]"
+          />
         </div>
 
         {/* Form Content */}
@@ -148,7 +126,7 @@ export default function Login() {
               temukan jawaban!
             </h1>
             <p className="w-full font-nunito text-sm font-semibold leading-[1.6] text-[#595147] sm:text-base">
-              Masuk sebagai siswa untuk menyusun kartu cerita matematika, atau sebagai guru untuk mengelola soal dan nilai kelas.
+              Latihan menyusun soal cerita matematika kelas 4 SD.
             </p>
           </div>
 
@@ -301,7 +279,7 @@ export default function Login() {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Masukkan password..."
+                placeholder="Password"
                 autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                 className="w-full rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3.5 py-2.5 font-nunito text-[15px] font-semibold text-[#24201C] outline-none placeholder:text-[#8E8579] focus:border-[#1D63B8]"
               />
@@ -339,7 +317,7 @@ export default function Login() {
 
           {/* Info akun demo singkat untuk uji coba cepat */}
           <p className="mt-2.5 font-nunito text-[11px] font-bold text-[#7A6E5D]">
-            Akun bawaan: Siswa <code className="rounded bg-[#F2E9D8] px-1">andi4a</code> /{' '}
+            Akun demo: Siswa <code className="rounded bg-[#F2E9D8] px-1">andi4a</code> /{' '}
             <code className="rounded bg-[#F2E9D8] px-1">password123</code> · Guru{' '}
             <code className="rounded bg-[#F2E9D8] px-1">guru_sd</code> /{' '}
             <code className="rounded bg-[#F2E9D8] px-1">monsakun123</code>
@@ -349,7 +327,7 @@ export default function Login() {
           <div className="flex w-full items-center gap-2.5 pt-4 pb-2.5">
             <div className="h-0.5 flex-1 bg-[#DDD0B8]" />
             <p className="shrink-0 text-center font-nunito text-xs font-extrabold text-[#595147]">
-              atau masuk tanpa daftar (mode testing)
+              atau coba langsung
             </p>
             <div className="h-0.5 flex-1 bg-[#DDD0B8]" />
           </div>
@@ -360,14 +338,14 @@ export default function Login() {
               onClick={() => handleTraining('student')}
               className="flex w-full cursor-pointer items-center justify-center rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3 py-2.5 font-nunito text-sm font-extrabold text-[#24201C] shadow-[0_3px_0_0_#DDD0B8] transition hover:-translate-y-0.5 active:translate-y-[2px] active:shadow-none"
             >
-              Masuk Siswa (Latihan)
+              Coba sebagai Siswa
             </button>
             <button
               type="button"
               onClick={() => handleTraining('teacher')}
               className="flex w-full cursor-pointer items-center justify-center rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3 py-2.5 font-nunito text-sm font-extrabold text-[#24201C] shadow-[0_3px_0_0_#DDD0B8] transition hover:-translate-y-0.5 active:translate-y-[2px] active:shadow-none"
             >
-              Masuk Guru (Latihan)
+              Coba sebagai Guru
             </button>
           </div>
         </div>

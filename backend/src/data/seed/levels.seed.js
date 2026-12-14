@@ -2,9 +2,8 @@ const levelsSeed = [
   {
     id: 'lvl-1',
     levelNumber: 1,
-    title: 'Level 1: Mudah (1 Digit)',
-    description:
-      'Menyusun soal cerita Kelas 4 SD tingkat mudah menggunakan 6 kartu kalimat (penjumlahan & pengurangan 1 digit).',
+    title: 'Level 1',
+    description: 'Penjumlahan dan pengurangan 1 digit.',
     targetGrade: 4,
     difficulty: 'mudah',
     operationTypes: ['+', '-'],
@@ -16,9 +15,8 @@ const levelsSeed = [
   {
     id: 'lvl-2',
     levelNumber: 2,
-    title: 'Level 2: Sedang (1 & 2 Digit)',
-    description:
-      'Menyusun soal cerita Kelas 4 SD tingkat sedang dengan operasi (+, -, ×, ÷) bilangan 1 & 2 digit.',
+    title: 'Level 2',
+    description: 'Operasi +, -, ×, ÷ bilangan 1 & 2 digit.',
     targetGrade: 4,
     difficulty: 'sedang',
     operationTypes: ['+', '-', '×', '÷'],
@@ -30,9 +28,8 @@ const levelsSeed = [
   {
     id: 'lvl-3',
     levelNumber: 3,
-    title: 'Level 3: Sulit (Multi-Jawaban)',
-    description:
-      'Menyusun soal cerita Kelas 4 SD tingkat sulit dengan operasi (+, -, ×, ÷) dan beberapa variasi jawaban benar.',
+    title: 'Level 3',
+    description: 'Operasi campuran dengan beberapa cara benar.',
     targetGrade: 4,
     difficulty: 'sulit',
     operationTypes: ['+', '-', '×', '÷', 'campuran'],

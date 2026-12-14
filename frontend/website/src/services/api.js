@@ -50,8 +50,8 @@ async function request(path, { method = 'GET', body = null, token = null, etag =
     const isAbort = err && err.name === 'AbortError';
     throw new ApiError(
       isAbort
-        ? 'Koneksi ke server melebihi batas waktu.'
-        : 'Tidak dapat terhubung ke server. Mode offline aktif.',
+        ? 'Koneksi ke server terlalu lama.'
+        : 'Tidak terhubung ke server.',
       { status: 0, isNetworkError: true }
     );
   } finally {

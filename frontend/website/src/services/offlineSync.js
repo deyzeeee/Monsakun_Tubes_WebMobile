@@ -182,8 +182,8 @@ export function gradeOffline(question, selectedCardIds) {
       matchedAnswerIndex: idx,
       scoreEarned: isCorrect ? question.points || 100 : 0,
       feedback: isCorrect
-        ? 'Hebat! Susunan kartu kalimatmu tepat membentuk soal cerita yang sesuai.'
-        : 'Susunan kartu belum tepat. Perhatikan kembali alur awal, tengah, dan akhir cerita!',
+        ? 'Ceritanya sudah pas!'
+        : 'Urutan atau pilihan kartunya masih belum pas.',
       correctAnswers,
       explanation: question.explanation || null,
     };
@@ -199,8 +199,8 @@ export function gradeOffline(question, selectedCardIds) {
     matchedAnswerIndex: idx,
     scoreEarned: isCorrect ? question.points || 100 : 0,
     feedback: isCorrect
-      ? 'Hebat! Jawabanmu benar (tersimpan offline, akan disinkronkan saat online).'
-      : 'Belum tepat (tersimpan offline). Kunci jawaban lengkap akan terbuka otomatis setelah tersinkronisasi dengan server.',
+      ? 'Tersimpan di perangkat, akan dikirim saat online.'
+      : 'Tersimpan di perangkat. Kunci jawaban muncul setelah online.',
     correctAnswers: [],
     offlinePendingReveal: !isCorrect,
     explanation: isCorrect ? question.explanation || null : null,

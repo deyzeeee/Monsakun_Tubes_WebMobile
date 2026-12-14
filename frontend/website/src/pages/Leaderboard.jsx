@@ -8,6 +8,7 @@ import {
   mergeOfflineQueueIntoLeaderboard,
   saveLeaderboardCache,
 } from '../services/offlineSync';
+import trophyImg from '../assets/trophy.png';
 
 export default function Leaderboard() {
   const navigate = useNavigate();
@@ -94,21 +95,17 @@ export default function Leaderboard() {
         {sessionSummary && (
           <>
             <div className="flex w-full flex-col items-center gap-2.5 text-center">
-              <div
-                className="flex h-[126px] w-[126px] flex-col items-center justify-center gap-1 rounded-[24px] border-2 border-dashed border-[#7A6E5D] bg-[#F2E9D8]"
-                aria-label="Slot aset piala hasil"
-              >
-                <span className="font-fredoka text-base font-bold text-[#24201C]">Aset Piala</span>
-                <span className="font-nunito text-[11px] font-bold text-[#595147]">
-                  Manual Asset
-                </span>
-              </div>
+              <img
+                src={trophyImg}
+                alt="Piala"
+                className="h-[118px] w-[118px] object-contain drop-shadow-[0_4px_10px_rgba(36,32,28,0.12)]"
+              />
 
               <h1 className="font-fredoka text-3xl font-bold text-[#1D63B8] md:text-[42px]">
                 Hebat, {user?.name || 'Teman'}!
               </h1>
               <p className="font-nunito text-[15px] font-bold text-[#595147]">
-                Kamu baru saja menyelesaikan tantangan pada sesi ini!
+                Semua soal di level ini selesai dikerjakan.
               </p>
             </div>
 
@@ -150,12 +147,12 @@ export default function Leaderboard() {
                             item.isCorrect ? 'text-[#237A45]' : 'text-[#C23B2B]'
                           }`}
                         >
-                          {item.isCorrect ? `Benar · +${item.scoreEarned} poin` : 'Belum tepat · 0 poin'}
+                          {item.isCorrect ? `Benar · +${item.scoreEarned} poin` : 'Salah · 0 poin'}
                         </span>
                       </div>
                       {item.correctAnswers?.length > 0 && (
                         <p className="font-nunito text-xs font-bold text-[#595147]">
-                          Susunan benar: {item.correctAnswers[0].join(' → ')}
+                          Jawaban benar: {item.correctAnswers[0].join(' → ')}
                         </p>
                       )}
                     </div>
@@ -170,12 +167,13 @@ export default function Leaderboard() {
         <div className="flex w-full flex-col gap-4 rounded-[20px] border-2 border-[#DDD0B8] bg-[#FFFDF8] px-4 py-6 shadow-[0_5px_0_0_#DDD0B8] md:px-7">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="font-fredoka text-2xl font-bold text-[#24201C]">
-                Papan Peringkat Kelas 4 🏆
+              <h2 className="flex items-center gap-2 font-fredoka text-2xl font-bold text-[#24201C]">
+                <span>Papan Peringkat Kelas 4</span>
+                <img src={trophyImg} alt="" aria-hidden="true" className="h-7 w-7 object-contain" />
               </h2>
               {snapshotAt && (
                 <p className="mt-0.5 font-nunito text-xs font-bold text-[#7A6E5D]">
-                  {fromCache || !isOnline ? 'Menampilkan cache offline · ' : ''}
+                  {fromCache || !isOnline ? 'Data offline · ' : ''}
                   Diperbarui: {new Date(snapshotAt).toLocaleString('id-ID')}
                 </p>
               )}
@@ -214,7 +212,7 @@ export default function Leaderboard() {
             </p>
           ) : rankings.length === 0 ? (
             <p className="rounded-xl bg-[#F2E9D8] p-4 text-center font-nunito text-sm font-bold text-[#595147]">
-              Belum ada data peringkat untuk filter ini.
+              Belum ada data peringkat.
             </p>
           ) : (
             <div className="flex flex-col gap-2.5">
@@ -249,7 +247,7 @@ export default function Leaderboard() {
                       </p>
                       <p className="font-nunito text-xs font-bold text-[#595147]">
                         Benar {studentRow.solvedQuestions} soal · Akurasi {studentRow.accuracyPercent}%
-                        {studentRow.hasPendingSync ? ' · Menunggu sinkronisasi' : ''}
+                        {studentRow.hasPendingSync ? ' · Belum terkirim' : ''}
                       </p>
                     </div>
 

@@ -92,9 +92,7 @@ function mapSupabaseQuestion(row) {
     points: Number(row.poin) || ptsMap[lvl] || 100,
     cards,
     validAnswers,
-    explanation:
-      row.penjelasan ||
-      `Susunan yang tepat mengikuti urutan cerita matematika untuk ${extractTargetEquation(prompt)}.`,
+    explanation: row.penjelasan || '',
     createdAt: row.created_at || new Date().toISOString(),
   };
 }
@@ -113,8 +111,8 @@ function mapSupabaseAttempt(row) {
     durationSeconds: Number(row.durasi_detik) || 0,
     clientAttemptId: row.client_attempt_id || undefined,
     feedback: row.benar
-      ? 'Hebat! Susunan kartu kalimatmu tepat membentuk soal cerita yang sesuai.'
-      : 'Susunan kartu kalimat belum tepat. Coba periksa kembali urutan ceritanya!',
+      ? 'Ceritanya sudah pas!'
+      : 'Urutan ceritanya masih belum pas.',
     submittedAt: row.submitted_at || new Date().toISOString(),
   };
 }
@@ -135,7 +133,7 @@ function parseNumericId(prefixedId, prefix) {
 // =========================================================================
 class JsonRepository {
   getMode() {
-    return config.storageMode === 'memory' ? 'memory' : 'json';
+    return store.useDisk ? 'json' : 'memory';
   }
 
   async findUserById(id) {

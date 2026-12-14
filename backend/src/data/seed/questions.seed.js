@@ -58,7 +58,7 @@ const questionsSeed = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 5 + 3 = ?."
+    "explanation": ""
   },
   {
     "id": "q-2",
@@ -112,7 +112,7 @@ const questionsSeed = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 9 - 4 = ?."
+    "explanation": ""
   },
   {
     "id": "q-3",
@@ -166,7 +166,7 @@ const questionsSeed = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 6 + 2 = ?."
+    "explanation": ""
   },
   {
     "id": "q-4",
@@ -220,7 +220,7 @@ const questionsSeed = [
         "D"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 8 - 3 = ?."
+    "explanation": ""
   },
   {
     "id": "q-5",
@@ -274,7 +274,7 @@ const questionsSeed = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 4 + 5 = ?."
+    "explanation": ""
   },
   {
     "id": "q-6",
@@ -328,7 +328,7 @@ const questionsSeed = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 7 - 2 = ?."
+    "explanation": ""
   },
   {
     "id": "q-7",
@@ -382,7 +382,7 @@ const questionsSeed = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 7 + 6 = ?."
+    "explanation": ""
   },
   {
     "id": "q-8",
@@ -436,7 +436,7 @@ const questionsSeed = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 9 - 6 = ?."
+    "explanation": ""
   },
   {
     "id": "q-9",
@@ -490,7 +490,7 @@ const questionsSeed = [
         "D"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 8 + 4 = ?."
+    "explanation": ""
   },
   {
     "id": "q-10",
@@ -544,7 +544,7 @@ const questionsSeed = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 8 - 5 = ?."
+    "explanation": ""
   },
   {
     "id": "q-11",
@@ -598,7 +598,7 @@ const questionsSeed = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 4 x 12 = ?."
+    "explanation": ""
   },
   {
     "id": "q-12",
@@ -652,7 +652,7 @@ const questionsSeed = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Jawabannya adalah 15. Susunlah cerita yang menghasilkan angka 15!."
+    "explanation": ""
   },
   {
     "id": "q-13",
@@ -706,7 +706,7 @@ const questionsSeed = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 36 : 4 = ?."
+    "explanation": ""
   },
   {
     "id": "q-14",
@@ -760,7 +760,7 @@ const questionsSeed = [
         "B"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Jawabannya adalah 6. Bikinlah cerita yang menghasilkan angka 6!."
+    "explanation": ""
   },
   {
     "id": "q-15",
@@ -814,7 +814,7 @@ const questionsSeed = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 25 + 14 = ?."
+    "explanation": ""
   },
   {
     "id": "q-16",
@@ -868,7 +868,7 @@ const questionsSeed = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Hasil akhirnya adalah 45. Susunlah cerita yang menghasilkan jawaban 45!."
+    "explanation": ""
   },
   {
     "id": "q-17",
@@ -922,7 +922,7 @@ const questionsSeed = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 50 - 18 = ?."
+    "explanation": ""
   },
   {
     "id": "q-18",
@@ -976,7 +976,7 @@ const questionsSeed = [
         "D"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Jawabannya adalah 40. Susunlah cerita yang menghasilkan angka 40!."
+    "explanation": ""
   },
   {
     "id": "q-19",
@@ -1030,7 +1030,7 @@ const questionsSeed = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 6 x 13 = ?."
+    "explanation": ""
   },
   {
     "id": "q-20",
@@ -1084,7 +1084,7 @@ const questionsSeed = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Susunlah cerita pembagian yang menghasilkan jawaban 8!."
+    "explanation": ""
   },
   {
     "id": "q-21",
@@ -1143,7 +1143,7 @@ const questionsSeed = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Susunlah 3 kartu di bawah ini agar menjadi cerita matematika yang logis dan hitungannya tepat!."
+    "explanation": ""
   },
   {
     "id": "q-22",
@@ -1202,7 +1202,7 @@ const questionsSeed = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 6 x 15 = 90. Susunlah cerita perkalian yang tepat untuk perhitungan tersebut!."
+    "explanation": ""
   },
   {
     "id": "q-23",
@@ -1256,7 +1256,7 @@ const questionsSeed = [
         "B"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Manakah 3 kartu yang membentuk cerita pembagian matematika yang benar? Susunlah secara berurutan!."
+    "explanation": ""
   },
   {
     "id": "q-24",
@@ -1315,7 +1315,7 @@ const questionsSeed = [
         "E"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Hasil akhirnya adalah 24. Temukan dan susunlah cerita yang menghasilkan angka 24!."
+    "explanation": ""
   },
   {
     "id": "q-25",
@@ -1369,7 +1369,7 @@ const questionsSeed = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Susunlah kartu-kartu berikut menjadi sebuah cerita pengurangan puluhan yang benar!."
+    "explanation": ""
   },
   {
     "id": "q-26",
@@ -1428,7 +1428,7 @@ const questionsSeed = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Susunlah sebuah cerita matematika yang utuh dan benar dari pilihan kartu di bawah ini!."
+    "explanation": ""
   },
   {
     "id": "q-27",
@@ -1482,7 +1482,7 @@ const questionsSeed = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 96 : 8 = ? Susunlah cerita pembagian beserta hasil akhirnya yang tepat!."
+    "explanation": ""
   },
   {
     "id": "q-28",
@@ -1546,7 +1546,7 @@ const questionsSeed = [
         "E"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Susunlah 3 kartu agar menjadi cerita yang menghasilkan angka 30!."
+    "explanation": ""
   },
   {
     "id": "q-29",
@@ -1605,7 +1605,7 @@ const questionsSeed = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Pilih dan susunlah 3 kartu bebas sehingga menjadi cerita matematika yang perhitungannya tepat!."
+    "explanation": ""
   },
   {
     "id": "q-30",
@@ -1669,7 +1669,7 @@ const questionsSeed = [
         "E"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Tantangan Terakhir! Susunlah 3 kartu di bawah ini menjadi cerita perkalian atau pembagian yang bernilai benar!."
+    "explanation": ""
   }
 ];
 

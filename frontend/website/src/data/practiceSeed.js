@@ -3,8 +3,8 @@ export const PRACTICE_LEVELS = [
   {
     "id": "lvl-1",
     "levelNumber": 1,
-    "title": "Level 1: Mudah (1 Digit)",
-    "description": "Menyusun soal cerita Kelas 4 SD tingkat mudah menggunakan 6 kartu kalimat (penjumlahan & pengurangan 1 digit).",
+    "title": "Level 1",
+    "description": "Penjumlahan dan pengurangan 1 digit.",
     "targetGrade": 4,
     "difficulty": "mudah",
     "operationTypes": [
@@ -20,8 +20,8 @@ export const PRACTICE_LEVELS = [
   {
     "id": "lvl-2",
     "levelNumber": 2,
-    "title": "Level 2: Sedang (1 & 2 Digit)",
-    "description": "Menyusun soal cerita Kelas 4 SD tingkat sedang dengan operasi (+, -, ×, ÷) bilangan 1 & 2 digit.",
+    "title": "Level 2",
+    "description": "Operasi +, -, ×, ÷ bilangan 1 & 2 digit.",
     "targetGrade": 4,
     "difficulty": "sedang",
     "operationTypes": [
@@ -39,8 +39,8 @@ export const PRACTICE_LEVELS = [
   {
     "id": "lvl-3",
     "levelNumber": 3,
-    "title": "Level 3: Sulit (Multi-Jawaban)",
-    "description": "Menyusun soal cerita Kelas 4 SD tingkat sulit dengan operasi (+, -, ×, ÷) dan beberapa variasi jawaban benar.",
+    "title": "Level 3",
+    "description": "Operasi campuran dengan beberapa cara benar.",
     "targetGrade": 4,
     "difficulty": "sulit",
     "operationTypes": [
@@ -105,7 +105,7 @@ export const PRACTICE_QUESTIONS = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 5 + 3 = ?."
+    "explanation": ""
   },
   {
     "id": "q-2",
@@ -153,7 +153,7 @@ export const PRACTICE_QUESTIONS = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 9 - 4 = ?."
+    "explanation": ""
   },
   {
     "id": "q-3",
@@ -201,7 +201,7 @@ export const PRACTICE_QUESTIONS = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 6 + 2 = ?."
+    "explanation": ""
   },
   {
     "id": "q-4",
@@ -249,7 +249,7 @@ export const PRACTICE_QUESTIONS = [
         "D"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 8 - 3 = ?."
+    "explanation": ""
   },
   {
     "id": "q-5",
@@ -297,7 +297,7 @@ export const PRACTICE_QUESTIONS = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 4 + 5 = ?."
+    "explanation": ""
   },
   {
     "id": "q-6",
@@ -345,7 +345,7 @@ export const PRACTICE_QUESTIONS = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 7 - 2 = ?."
+    "explanation": ""
   },
   {
     "id": "q-7",
@@ -393,7 +393,7 @@ export const PRACTICE_QUESTIONS = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 7 + 6 = ?."
+    "explanation": ""
   },
   {
     "id": "q-8",
@@ -441,7 +441,7 @@ export const PRACTICE_QUESTIONS = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 9 - 6 = ?."
+    "explanation": ""
   },
   {
     "id": "q-9",
@@ -489,7 +489,7 @@ export const PRACTICE_QUESTIONS = [
         "D"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 8 + 4 = ?."
+    "explanation": ""
   },
   {
     "id": "q-10",
@@ -537,7 +537,7 @@ export const PRACTICE_QUESTIONS = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 8 - 5 = ?."
+    "explanation": ""
   },
   {
     "id": "q-11",
@@ -585,7 +585,7 @@ export const PRACTICE_QUESTIONS = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 4 x 12 = ?."
+    "explanation": ""
   },
   {
     "id": "q-12",
@@ -633,7 +633,7 @@ export const PRACTICE_QUESTIONS = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Jawabannya adalah 15. Susunlah cerita yang menghasilkan angka 15!."
+    "explanation": ""
   },
   {
     "id": "q-13",
@@ -681,7 +681,7 @@ export const PRACTICE_QUESTIONS = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 36 : 4 = ?."
+    "explanation": ""
   },
   {
     "id": "q-14",
@@ -729,7 +729,7 @@ export const PRACTICE_QUESTIONS = [
         "B"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Jawabannya adalah 6. Bikinlah cerita yang menghasilkan angka 6!."
+    "explanation": ""
   },
   {
     "id": "q-15",
@@ -777,7 +777,7 @@ export const PRACTICE_QUESTIONS = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 25 + 14 = ?."
+    "explanation": ""
   },
   {
     "id": "q-16",
@@ -825,7 +825,7 @@ export const PRACTICE_QUESTIONS = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Hasil akhirnya adalah 45. Susunlah cerita yang menghasilkan jawaban 45!."
+    "explanation": ""
   },
   {
     "id": "q-17",
@@ -873,7 +873,7 @@ export const PRACTICE_QUESTIONS = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 50 - 18 = ?."
+    "explanation": ""
   },
   {
     "id": "q-18",
@@ -921,7 +921,7 @@ export const PRACTICE_QUESTIONS = [
         "D"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Jawabannya adalah 40. Susunlah cerita yang menghasilkan angka 40!."
+    "explanation": ""
   },
   {
     "id": "q-19",
@@ -969,7 +969,7 @@ export const PRACTICE_QUESTIONS = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 6 x 13 = ?."
+    "explanation": ""
   },
   {
     "id": "q-20",
@@ -1017,7 +1017,7 @@ export const PRACTICE_QUESTIONS = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Susunlah cerita pembagian yang menghasilkan jawaban 8!."
+    "explanation": ""
   },
   {
     "id": "q-21",
@@ -1070,7 +1070,7 @@ export const PRACTICE_QUESTIONS = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Susunlah 3 kartu di bawah ini agar menjadi cerita matematika yang logis dan hitungannya tepat!."
+    "explanation": ""
   },
   {
     "id": "q-22",
@@ -1123,7 +1123,7 @@ export const PRACTICE_QUESTIONS = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 6 x 15 = 90. Susunlah cerita perkalian yang tepat untuk perhitungan tersebut!."
+    "explanation": ""
   },
   {
     "id": "q-23",
@@ -1171,7 +1171,7 @@ export const PRACTICE_QUESTIONS = [
         "B"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Manakah 3 kartu yang membentuk cerita pembagian matematika yang benar? Susunlah secara berurutan!."
+    "explanation": ""
   },
   {
     "id": "q-24",
@@ -1224,7 +1224,7 @@ export const PRACTICE_QUESTIONS = [
         "E"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Hasil akhirnya adalah 24. Temukan dan susunlah cerita yang menghasilkan angka 24!."
+    "explanation": ""
   },
   {
     "id": "q-25",
@@ -1272,7 +1272,7 @@ export const PRACTICE_QUESTIONS = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Susunlah kartu-kartu berikut menjadi sebuah cerita pengurangan puluhan yang benar!."
+    "explanation": ""
   },
   {
     "id": "q-26",
@@ -1325,7 +1325,7 @@ export const PRACTICE_QUESTIONS = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Susunlah sebuah cerita matematika yang utuh dan benar dari pilihan kartu di bawah ini!."
+    "explanation": ""
   },
   {
     "id": "q-27",
@@ -1373,7 +1373,7 @@ export const PRACTICE_QUESTIONS = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk 96 : 8 = ? Susunlah cerita pembagian beserta hasil akhirnya yang tepat!."
+    "explanation": ""
   },
   {
     "id": "q-28",
@@ -1431,7 +1431,7 @@ export const PRACTICE_QUESTIONS = [
         "E"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Susunlah 3 kartu agar menjadi cerita yang menghasilkan angka 30!."
+    "explanation": ""
   },
   {
     "id": "q-29",
@@ -1484,7 +1484,7 @@ export const PRACTICE_QUESTIONS = [
         "C"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Pilih dan susunlah 3 kartu bebas sehingga menjadi cerita matematika yang perhitungannya tepat!."
+    "explanation": ""
   },
   {
     "id": "q-30",
@@ -1542,6 +1542,6 @@ export const PRACTICE_QUESTIONS = [
         "E"
       ]
     ],
-    "explanation": "Susunan yang tepat mengikuti urutan cerita matematika untuk Tantangan Terakhir! Susunlah 3 kartu di bawah ini menjadi cerita perkalian atau pembagian yang bernilai benar!."
+    "explanation": ""
   }
 ];

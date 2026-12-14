@@ -25,7 +25,7 @@ function evaluateMonsakunAnswer(question, selectedCardIds) {
       isCorrect: true,
       matchedAnswerIndex,
       diagnosis: 'CORRECT',
-      feedback: 'Hebat! Susunan kartu kalimatmu tepat membentuk soal cerita yang sesuai.',
+      feedback: 'Ceritanya sudah pas!',
     };
   }
 
@@ -44,8 +44,7 @@ function evaluateMonsakunAnswer(question, selectedCardIds) {
       isCorrect: false,
       matchedAnswerIndex: -1,
       diagnosis: 'CONTAINS_DISTRACTOR',
-      feedback:
-        'Ada kartu kalimat pengecoh yang tidak sesuai dengan soal cerita. Coba ganti kartu tersebut!',
+      feedback: 'Masih ada kartu yang kurang cocok dengan ceritanya.',
     };
   }
 
@@ -60,8 +59,7 @@ function evaluateMonsakunAnswer(question, selectedCardIds) {
       isCorrect: false,
       matchedAnswerIndex: -1,
       diagnosis: 'WRONG_CARD_ORDER',
-      feedback:
-        'Kartu yang kamu pilih sudah tepat, tetapi urutannya masih tertukar. Periksa kembali alur awal, tengah, dan akhir cerita!',
+      feedback: 'Kartunya sudah pas, tapi urutannya masih tertukar.',
     };
   }
 
@@ -69,8 +67,7 @@ function evaluateMonsakunAnswer(question, selectedCardIds) {
     isCorrect: false,
     matchedAnswerIndex: -1,
     diagnosis: 'INVALID_STRUCTURE',
-    feedback:
-      'Susunan kartu kalimat belum membentuk cerita yang sesuai dengan persamaan target. Periksa kembali alur ceritanya!',
+    feedback: 'Urutan ceritanya belum sesuai dengan soal.',
   };
 }
 

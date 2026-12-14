@@ -80,7 +80,7 @@ export default function NotebookLayout({
           <div className="flex flex-wrap items-center gap-2.5">
             {isGuest ? (
               <span className="rounded-lg border border-[#F5B82E] bg-[#FEF3D1] px-2.5 py-1.5 font-nunito text-xs font-extrabold text-[#7A4F00]">
-                Mode Latihan
+                Latihan
               </span>
             ) : (
               <span
@@ -93,10 +93,10 @@ export default function NotebookLayout({
                 }`}
               >
                 {pendingSyncCount > 0
-                  ? `Antrean Sync (${pendingSyncCount})`
+                  ? `Sync (${pendingSyncCount})`
                   : isOnline
                     ? 'Online'
-                    : 'Mode Offline'}
+                    : 'Offline'}
               </span>
             )}
 
@@ -128,7 +128,7 @@ export default function NotebookLayout({
 
         <footer className="py-3 text-center">
           <p className="font-nunito text-[13px] font-bold text-[#595147]">
-            Monsakun • Latihan Soal Cerita Matematika Kelas 4 SD
+            Monsakun • Matematika Kelas 4 SD
           </p>
         </footer>
       </div>

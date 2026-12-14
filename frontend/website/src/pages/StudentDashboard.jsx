@@ -11,6 +11,7 @@ import {
   getPracticeLevels,
   getPracticeQuestions,
 } from '../services/offlineSync';
+import trophyImg from '../assets/trophy.png';
 
 const DIFFICULTY_STYLES = {
   mudah: 'border-[#237A45] bg-[#E8F7EE] text-[#237A45]',
@@ -120,16 +121,16 @@ export default function StudentDashboard() {
   }, [isGuest, token, user?.id, setIsOnline]);
 
   async function handleManualSync() {
-    setSyncMessage('Menyinkronkan...');
+    setSyncMessage('Mengirim...');
     const res = await syncNow();
     if (res) {
-      setSyncMessage(`Tersinkron (${res.synced} jawaban tersimpan).`);
+      setSyncMessage(`${res.synced} jawaban berhasil dikirim.`);
       if (res.latestProgress) {
         setTotalScore(res.latestProgress.totalScore || 0);
         setAttemptedTotal(res.latestProgress.attemptedQuestionsCount || 0);
       }
     } else {
-      setSyncMessage('Belum ada sinyal ke server. Jawaban tetap aman di perangkat.');
+      setSyncMessage('Belum ada koneksi. Jawaban tetap tersimpan di perangkat.');
     }
   }
 
@@ -140,9 +141,10 @@ export default function StudentDashboard() {
         <button
           type="button"
           onClick={() => navigate('/leaderboard')}
-          className="cursor-pointer rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3.5 py-2.5 font-nunito text-sm font-extrabold text-[#24201C] shadow-[0_3px_0_0_#DDD0B8] transition hover:-translate-y-0.5"
+          className="flex cursor-pointer items-center gap-1.5 rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3.5 py-2.5 font-nunito text-sm font-extrabold text-[#24201C] shadow-[0_3px_0_0_#DDD0B8] transition hover:-translate-y-0.5"
         >
-          🏆 Peringkat
+          <img src={trophyImg} alt="" aria-hidden="true" className="h-4 w-4 object-contain" />
+          <span>Peringkat</span>
         </button>
       }
     >
@@ -151,15 +153,15 @@ export default function StudentDashboard() {
         <div className="flex flex-col justify-between gap-4 rounded-[20px] border-2 border-[#DDD0B8] bg-[#FFFDF8] p-5 shadow-[0_5px_0_0_#DDD0B8] sm:flex-row sm:items-center sm:p-7">
           <div>
             <p className="font-nunito text-xs font-extrabold tracking-wider text-[#1D63B8] uppercase">
-              {isGuest ? 'Mode Latihan (Testing)' : `Kelas ${user?.className || '4A'}`}
+              {isGuest ? 'Mode Latihan' : `Kelas ${user?.className || '4A'}`}
             </p>
             <h1 className="mt-1 font-fredoka text-3xl font-bold text-[#24201C] sm:text-[34px]">
               Halo, {user?.name || 'Siswa'}!
             </h1>
             <p className="mt-1 font-nunito text-sm font-bold text-[#595147]">
               {isGuest
-                ? 'Pilih level mana saja untuk mencoba soal cerita Monsakun.'
-                : 'Pilih level di bawah ini. Setiap soal hanya bisa dikerjakan 1 kali.'}
+                ? 'Bebas coba level mana saja. Skor tidak disimpan.'
+                : 'Setiap soal hanya bisa dikerjakan 1 kali.'}
             </p>
           </div>
 
@@ -185,8 +187,8 @@ export default function StudentDashboard() {
             <p className="font-nunito text-sm font-extrabold text-[#7A4F00]">
               {syncMessage ||
                 (pendingSyncCount > 0
-                  ? `Ada ${pendingSyncCount} jawaban offline menunggu dikirim ke server.`
-                  : 'Mode Offline aktif: kamu tetap bisa mengerjakan soal dari cache lokal.')}
+                  ? `${pendingSyncCount} jawaban belum terkirim.`
+                  : 'Sedang offline. Jawaban disimpan dulu di perangkat.')}
             </p>
             {pendingSyncCount > 0 && (
               <button
@@ -194,7 +196,7 @@ export default function StudentDashboard() {
                 onClick={handleManualSync}
                 className="cursor-pointer rounded-xl border-2 border-[#12417A] bg-[#1D63B8] px-3.5 py-2 font-nunito text-xs font-extrabold text-white"
               >
-                Sinkronkan Sekarang
+                Kirim Sekarang
               </button>
             )}
           </div>
@@ -203,7 +205,7 @@ export default function StudentDashboard() {
         {/* Daftar 3 Level Bertingkat */}
         {loading ? (
           <div className="rounded-[20px] border-2 border-[#DDD0B8] bg-[#FFFDF8] p-8 text-center shadow-[0_5px_0_0_#DDD0B8]">
-            <p className="font-fredoka text-lg font-bold text-[#1D63B8]">Memuat daftar level...</p>
+            <p className="font-fredoka text-lg font-bold text-[#1D63B8]">Memuat level...</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -229,7 +231,7 @@ export default function StudentDashboard() {
                         {lvl.difficulty || 'mudah'}
                       </span>
                       <span className="font-nunito text-xs font-extrabold text-[#595147]">
-                        +{lvl.pointsPerQuestion || 100} poin/soal
+                        +{lvl.pointsPerQuestion || 100} poin
                       </span>
                     </div>
 
@@ -246,7 +248,7 @@ export default function StudentDashboard() {
                       <div className="mb-3">
                         <div className="mb-1 flex justify-between font-nunito text-xs font-extrabold text-[#595147]">
                           <span>
-                            Dikerjakan: {attemptedQ}/{totalQ} (Benar {solvedQ})
+                            {attemptedQ}/{totalQ} soal · Benar {solvedQ}
                           </span>
                           <span>{pct}%</span>
                         </div>
@@ -270,10 +272,10 @@ export default function StudentDashboard() {
                       }`}
                     >
                       {isLockedCompleted
-                        ? 'Selesai (Terkunci 1×)'
+                        ? 'Sudah Selesai'
                         : attemptedQ > 0 && !isGuest
-                          ? `Lanjutkan (Sisa ${totalQ - attemptedQ} soal) →`
-                          : `Mulai Level ${lvl.levelNumber} (${totalQ} Soal) →`}
+                          ? `Lanjutkan (${totalQ - attemptedQ} tersisa) →`
+                          : `Mulai (${totalQ} Soal) →`}
                     </button>
                   </div>
                 </article>

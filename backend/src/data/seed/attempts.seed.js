@@ -10,7 +10,7 @@ const attemptsSeed = [
     matchedAnswerIndex: 0,
     scoreEarned: 100,
     durationSeconds: 18,
-    feedback: 'Hebat! Susunan kartu kalimatmu tepat membentuk soal cerita yang sesuai.',
+    feedback: 'Ceritanya sudah pas!',
     submittedAt: '2026-11-28T07:10:00.000Z',
   },
   {
@@ -23,7 +23,7 @@ const attemptsSeed = [
     matchedAnswerIndex: 0,
     scoreEarned: 100,
     durationSeconds: 22,
-    feedback: 'Hebat! Susunan kartu kalimatmu tepat membentuk soal cerita yang sesuai.',
+    feedback: 'Ceritanya sudah pas!',
     submittedAt: '2026-11-28T07:11:00.000Z',
   },
   {
@@ -36,7 +36,7 @@ const attemptsSeed = [
     matchedAnswerIndex: 0,
     scoreEarned: 100,
     durationSeconds: 20,
-    feedback: 'Hebat! Susunan kartu kalimatmu tepat membentuk soal cerita yang sesuai.',
+    feedback: 'Ceritanya sudah pas!',
     submittedAt: '2026-11-28T07:12:00.000Z',
   },
   {
@@ -49,7 +49,7 @@ const attemptsSeed = [
     matchedAnswerIndex: 0,
     scoreEarned: 100,
     durationSeconds: 25,
-    feedback: 'Hebat! Susunan kartu kalimatmu tepat membentuk soal cerita yang sesuai.',
+    feedback: 'Ceritanya sudah pas!',
     submittedAt: '2026-11-28T07:13:00.000Z',
   },
   // Andi Pratama (Kelas 4A) - baru mengerjakan q-1 agar q-2..q-10 masih terbuka untuk testing/demo
@@ -63,7 +63,7 @@ const attemptsSeed = [
     matchedAnswerIndex: 0,
     scoreEarned: 100,
     durationSeconds: 19,
-    feedback: 'Hebat! Susunan kartu kalimatmu tepat membentuk soal cerita yang sesuai.',
+    feedback: 'Ceritanya sudah pas!',
     submittedAt: '2026-11-28T08:01:00.000Z',
   },
   // Rizky Ramadhan (Kelas 4A) - Level 2
@@ -77,7 +77,7 @@ const attemptsSeed = [
     matchedAnswerIndex: 0,
     scoreEarned: 150,
     durationSeconds: 21,
-    feedback: 'Hebat! Susunan kartu kalimatmu tepat membentuk soal cerita yang sesuai.',
+    feedback: 'Ceritanya sudah pas!',
     submittedAt: '2026-11-29T09:00:00.000Z',
   },
   {
@@ -90,7 +90,7 @@ const attemptsSeed = [
     matchedAnswerIndex: 0,
     scoreEarned: 150,
     durationSeconds: 26,
-    feedback: 'Hebat! Susunan kartu kalimatmu tepat membentuk soal cerita yang sesuai.',
+    feedback: 'Ceritanya sudah pas!',
     submittedAt: '2026-11-29T09:02:00.000Z',
   },
   {
@@ -103,7 +103,7 @@ const attemptsSeed = [
     matchedAnswerIndex: 0,
     scoreEarned: 150,
     durationSeconds: 19,
-    feedback: 'Hebat! Susunan kartu kalimatmu tepat membentuk soal cerita yang sesuai.',
+    feedback: 'Ceritanya sudah pas!',
     submittedAt: '2026-11-29T09:04:00.000Z',
   },
   // Fajar Nugroho (Kelas 4B) - Level 3 (multi-kunci)
@@ -117,7 +117,7 @@ const attemptsSeed = [
     matchedAnswerIndex: 1,
     scoreEarned: 200,
     durationSeconds: 28,
-    feedback: 'Hebat! Susunan kartu kalimatmu tepat membentuk soal cerita yang sesuai.',
+    feedback: 'Ceritanya sudah pas!',
     submittedAt: '2026-11-30T06:30:00.000Z',
   },
   {
@@ -130,7 +130,7 @@ const attemptsSeed = [
     matchedAnswerIndex: 1,
     scoreEarned: 200,
     durationSeconds: 31,
-    feedback: 'Hebat! Susunan kartu kalimatmu tepat membentuk soal cerita yang sesuai.',
+    feedback: 'Ceritanya sudah pas!',
     submittedAt: '2026-11-30T06:32:00.000Z',
   },
   // Salsabila (Kelas 4A)
@@ -144,7 +144,7 @@ const attemptsSeed = [
     matchedAnswerIndex: 2,
     scoreEarned: 200,
     durationSeconds: 24,
-    feedback: 'Hebat! Susunan kartu kalimatmu tepat membentuk soal cerita yang sesuai.',
+    feedback: 'Ceritanya sudah pas!',
     submittedAt: '2026-11-30T07:00:00.000Z',
   },
 ];
