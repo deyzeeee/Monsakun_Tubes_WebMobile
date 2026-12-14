@@ -482,11 +482,6 @@ export default function Quiz() {
                     <span className="rounded-lg bg-[#F5B82E] px-3 py-[5px] font-nunito text-xs font-extrabold text-[#24201C]">
                       Level {levelId.replace('lvl-', '')}
                     </span>
-                    {currentQuestion.totalValidAnswers > 1 && (
-                      <span className="rounded-lg border border-[#1D63B8] bg-[#E6F1FC] px-2.5 py-1 font-nunito text-xs font-extrabold text-[#144B8E]">
-                        {currentQuestion.totalValidAnswers} cara benar
-                      </span>
-                    )}
                   </div>
                   <span className="font-nunito text-sm font-extrabold text-[#7A4F00]">
                     ⭐ {sessionScore} poin
