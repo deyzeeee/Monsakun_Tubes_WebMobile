@@ -140,7 +140,7 @@ export default function Login() {
             onClick={() => navigate(user.role === 'teacher' ? '/teacher' : '/student')}
             className="cursor-pointer rounded-xl border-2 border-[#12417A] bg-[#1D63B8] px-4 py-2 font-nunito text-xs font-extrabold text-white"
           >
-            Ke Dashboard →
+            Ke Dashboard
           </button>
         </div>
       )}
@@ -254,7 +254,7 @@ export default function Login() {
                     type="text"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    placeholder={role === 'student' ? 'Contoh: Bima Sakti' : 'Contoh: Ibu Ani, S.Pd'}
+                    placeholder="Nama lengkap"
                     autoComplete="name"
                     className="w-full rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3.5 py-2.5 font-nunito text-[15px] font-semibold text-[#24201C] outline-none placeholder:text-[#8E8579] focus:border-[#1D63B8]"
                   />
@@ -410,9 +410,6 @@ export default function Login() {
               >
                 Coba sebagai {practiceRole === 'student' ? 'Siswa' : 'Guru'}
               </h2>
-              <p className="mt-1 font-nunito text-sm font-semibold text-[#595147]">
-                Semua fitur bisa langsung dicoba. Progres tidak disimpan.
-              </p>
             </div>
 
             <div className="flex flex-col gap-1.5">
@@ -429,7 +426,6 @@ export default function Login() {
                   setPracticeName(e.target.value);
                   if (practiceError) setPracticeError('');
                 }}
-                placeholder={practiceRole === 'student' ? 'Contoh: Bima' : 'Contoh: Ibu Ani'}
                 className="w-full rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3.5 py-2.5 font-nunito text-[15px] font-semibold text-[#24201C] outline-none placeholder:text-[#8E8579] focus:border-[#1D63B8]"
               />
             </div>
@@ -459,7 +455,7 @@ export default function Login() {
                 type="submit"
                 className="cursor-pointer rounded-xl border-2 border-[#12417A] bg-gradient-to-r from-[#1D63B8] to-[#4D90D4] px-5 py-2.5 font-nunito text-sm font-extrabold text-[#FFFDF8] shadow-[0_4px_0_0_#12417A] transition hover:brightness-105 active:translate-y-1 active:shadow-none"
               >
-                Mulai Latihan →
+                Mulai Latihan
               </button>
             </div>
           </form>

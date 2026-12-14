@@ -159,7 +159,7 @@ export default function StudentDashboard() {
             </h1>
             <p className="mt-1 font-nunito text-sm font-bold text-[#595147]">
               {isGuest
-                ? 'Semua fitur bisa dicoba. Progres tidak disimpan.'
+                ? 'Progres tidak disimpan.'
                 : 'Setiap soal hanya bisa dikerjakan 1 kali.'}
             </p>
           </div>
@@ -269,8 +269,8 @@ export default function StudentDashboard() {
                       {isLockedCompleted
                         ? 'Sudah Selesai'
                         : attemptedQ > 0
-                          ? `Lanjutkan (${totalQ - attemptedQ} tersisa) →`
-                          : `Mulai (${totalQ} Soal) →`}
+                          ? `Lanjutkan (${totalQ - attemptedQ} tersisa)`
+                          : `Mulai (${totalQ} Soal)`}
                     </button>
                   </div>
                 </article>

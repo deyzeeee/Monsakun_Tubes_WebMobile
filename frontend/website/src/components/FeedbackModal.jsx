@@ -135,7 +135,7 @@ export default function FeedbackModal({
             onClick={onContinue}
             className="w-full cursor-pointer rounded-xl border-2 border-[#12417A] bg-gradient-to-r from-[#1D63B8] to-[#4D90D4] px-5 py-3 font-nunito text-[15px] font-extrabold text-white shadow-[0_4px_0_0_#12417A] transition hover:brightness-105 active:translate-y-1 active:shadow-none sm:w-auto sm:min-w-[200px]"
           >
-            {isLastQuestion ? 'Lihat Hasil →' : 'Soal Berikutnya →'}
+            {isLastQuestion ? 'Lihat Hasil' : 'Soal Berikutnya'}
           </button>
         </div>
       </section>

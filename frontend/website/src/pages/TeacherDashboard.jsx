@@ -483,12 +483,6 @@ export default function TeacherDashboard() {
           </div>
         </div>
 
-        {isGuest && (
-          <div className="rounded-[14px] border-2 border-[#F5B82E] bg-[#FEF3D1] px-4 py-3 font-nunito text-xs font-extrabold text-[#7A4F00]">
-            Mode latihan: semua fitur bisa dicoba, tetapi perubahan tidak disimpan.
-          </div>
-        )}
-
         {banner.text && (
           <div
             role="status"
@@ -595,7 +589,7 @@ export default function TeacherDashboard() {
                     />
                     <input
                       type="text"
-                      placeholder="Username (mis. budi4a)"
+                      placeholder="Username"
                       value={newStudent.username}
                       onChange={(e) => setNewStudent((p) => ({ ...p, username: e.target.value }))}
                       className="rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3 py-2 font-nunito text-sm font-semibold"
@@ -835,7 +829,6 @@ export default function TeacherDashboard() {
                         type="text"
                         value={qForm.instruction}
                         onChange={(e) => setQForm((p) => ({ ...p, instruction: e.target.value }))}
-                        placeholder="Contoh: 6 + 4 = ?"
                         className="rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3.5 py-2.5 font-semibold"
                       />
                     </label>
@@ -924,7 +917,6 @@ export default function TeacherDashboard() {
                       type="text"
                       value={qForm.explanation}
                       onChange={(e) => setQForm((p) => ({ ...p, explanation: e.target.value }))}
-                      placeholder="Contoh: Dua kalimat awal boleh dibalik."
                       className="rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3.5 py-2.5 font-semibold"
                     />
                   </label>

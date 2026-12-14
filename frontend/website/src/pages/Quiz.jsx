@@ -409,7 +409,7 @@ export default function Quiz() {
           onClick={() => navigate('/student')}
           className="cursor-pointer rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3.5 py-2.5 font-nunito text-sm font-extrabold text-[#24201C] shadow-[0_3px_0_0_#DDD0B8] transition hover:-translate-y-0.5"
         >
-          ← Kembali
+          Kembali
         </button>
       }
     >
@@ -443,7 +443,7 @@ export default function Quiz() {
                 onClick={() => navigate('/student')}
                 className="cursor-pointer rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-5 py-3 font-nunito text-sm font-extrabold text-[#24201C] shadow-[0_3px_0_0_#DDD0B8]"
               >
-                ← Kembali
+                Kembali
               </button>
             </div>
           </div>
@@ -622,7 +622,7 @@ export default function Quiz() {
                   disabled={submitting || modalState.open}
                   className="cursor-pointer rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-[18px] py-3 font-nunito text-sm font-extrabold text-[#24201C] shadow-[0_3px_0_0_#DDD0B8] disabled:opacity-50"
                 >
-                  ↻ Acak Ulang
+                  Acak Ulang
                 </button>
 
                 <button
@@ -631,7 +631,7 @@ export default function Quiz() {
                   disabled={filledCount !== 3 || submitting || modalState.open}
                   className="cursor-pointer rounded-xl border-2 border-[#12417A] bg-gradient-to-r from-[#1D63B8] to-[#4D90D4] px-5 py-3 font-nunito text-[15px] font-extrabold text-white shadow-[0_4px_0_0_#12417A] transition hover:brightness-105 active:translate-y-1 active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
                 >
-                  {submitting ? 'Memeriksa...' : 'Cek Jawaban →'}
+                  {submitting ? 'Memeriksa...' : 'Cek Jawaban'}
                 </button>
               </div>
             </div>
