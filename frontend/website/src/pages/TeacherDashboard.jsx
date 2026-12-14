@@ -52,7 +52,7 @@ export default function TeacherDashboard() {
   const [newStudent, setNewStudent] = useState({
     name: '',
     username: '',
-    password: 'password123',
+    password: '',
     className: '4A',
   });
   const [confirmDeleteStudentId, setConfirmDeleteStudentId] = useState(null);
@@ -190,16 +190,24 @@ export default function TeacherDashboard() {
 
   async function handleAddStudent(e) {
     e.preventDefault();
-    if (!newStudent.name.trim() || !newStudent.username.trim()) {
+    const cleanName = newStudent.name.trim();
+    const cleanUsername = newStudent.username.trim().toLowerCase();
+    const finalPassword = newStudent.password.trim() || 'password123';
+
+    if (!cleanName || !cleanUsername) {
       showNotice('Nama dan username wajib diisi.', true);
+      return;
+    }
+    if (finalPassword.length < 6) {
+      showNotice('Password minimal 6 karakter.', true);
       return;
     }
 
     if (isGuest) {
       const created = {
         id: `sandbox-${Date.now()}`,
-        name: newStudent.name.trim(),
-        username: newStudent.username.trim().toLowerCase(),
+        name: cleanName,
+        username: cleanUsername,
         className: newStudent.className,
         totalScore: 0,
         solvedQuestionsCount: 0,
@@ -211,23 +219,23 @@ export default function TeacherDashboard() {
       setGuestStudents(updated);
       setStudents(updated);
       setSummary(getGuestTeacherSummary());
-      setNewStudent({ name: '', username: '', password: 'password123', className: '4A' });
+      setNewStudent({ name: '', username: '', password: '', className: '4A' });
       setShowAddStudent(false);
-      showNotice(`${created.name} berhasil ditambahkan.`);
+      showNotice(`Akun ${created.name} (@${created.username}) dibuat · Password: ${finalPassword}`);
       return;
     }
 
     try {
       await api.createAdminStudent(token, {
-        name: newStudent.name.trim(),
-        username: newStudent.username.trim().toLowerCase(),
-        password: newStudent.password || 'password123',
+        name: cleanName,
+        username: cleanUsername,
+        password: finalPassword,
         grade: 4,
         className: newStudent.className,
       });
-      setNewStudent({ name: '', username: '', password: 'password123', className: '4A' });
+      setNewStudent({ name: '', username: '', password: '', className: '4A' });
       setShowAddStudent(false);
-      showNotice('Siswa berhasil ditambahkan.');
+      showNotice(`Akun ${cleanName} (@${cleanUsername}) dibuat · Password: ${finalPassword}`);
       await loadAllData();
     } catch (err) {
       showNotice(err.message || 'Gagal menambah siswa.', true);
@@ -578,7 +586,7 @@ export default function TeacherDashboard() {
                 {showAddStudent && (
                   <form
                     onSubmit={handleAddStudent}
-                    className="grid grid-cols-1 gap-3 rounded-[16px] border-2 border-[#1D63B8] bg-[#E6F1FC] p-4 sm:grid-cols-4"
+                    className="grid grid-cols-1 gap-3 rounded-[16px] border-2 border-[#1D63B8] bg-[#E6F1FC] p-4 sm:grid-cols-2 lg:grid-cols-5"
                   >
                     <input
                       type="text"
@@ -594,6 +602,14 @@ export default function TeacherDashboard() {
                       onChange={(e) => setNewStudent((p) => ({ ...p, username: e.target.value }))}
                       className="rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3 py-2 font-nunito text-sm font-semibold"
                     />
+                    <input
+                      type="text"
+                      placeholder="Password (default: password123)"
+                      autoComplete="off"
+                      value={newStudent.password}
+                      onChange={(e) => setNewStudent((p) => ({ ...p, password: e.target.value }))}
+                      className="rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3 py-2 font-nunito text-sm font-semibold"
+                    />
                     <select
                       value={newStudent.className}
                       onChange={(e) => setNewStudent((p) => ({ ...p, className: e.target.value }))}
@@ -605,7 +621,7 @@ export default function TeacherDashboard() {
                     </select>
                     <button
                       type="submit"
-                      className="cursor-pointer rounded-xl border-2 border-[#12417A] bg-[#1D63B8] px-4 py-2 font-nunito text-sm font-extrabold text-white"
+                      className="cursor-pointer rounded-xl border-2 border-[#12417A] bg-[#1D63B8] px-4 py-2 font-nunito text-sm font-extrabold text-white sm:col-span-2 lg:col-span-1"
                     >
                       Simpan Siswa
                     </button>
