@@ -273,6 +273,12 @@ CREATE INDEX IF NOT EXISTS idx_soal_created_by_guru
 CREATE INDEX IF NOT EXISTS idx_riwayat_siswa_periode
   ON riwayat_jawaban (siswa_id, periode_minggu);
 
+-- Izin akses PostgREST Supabase pada tabel & sequence sekolah + refresh schema cache
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+GRANT ALL ON TABLE public.sekolah TO anon, authenticated, service_role;
+GRANT USAGE, SELECT ON SEQUENCE public.sekolah_id_seq TO anon, authenticated, service_role;
+NOTIFY pgrst, 'reload schema';
+
 -- ========================================================
 -- 7. OPSIONAL: KEAMANAN ROW LEVEL SECURITY (RLS) SUPABASE
 -- Jalankan bagian ini jika backend terhubung menggunakan SUPABASE_SERVICE_ROLE_KEY
