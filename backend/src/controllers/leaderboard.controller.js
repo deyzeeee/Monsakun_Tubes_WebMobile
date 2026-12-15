@@ -8,11 +8,14 @@ async function getRanking(req, res, next) {
       className: req.query.className,
       levelId: req.query.levelId,
       limit: req.query.limit || 20,
+      user: req.user || null,
+      scope: req.query.scope || 'teacher',
     });
 
     const etag = `"${snapshot.version}"`;
     res.setHeader('ETag', etag);
-    res.setHeader('Cache-Control', 'public, max-age=30');
+    res.setHeader('Cache-Control', 'private, max-age=30');
+    res.setHeader('Vary', 'Authorization');
 
     const clientVersion = req.headers['if-none-match'] || req.query.sinceVersion;
     if (clientVersion && (clientVersion === etag || clientVersion === snapshot.version)) {

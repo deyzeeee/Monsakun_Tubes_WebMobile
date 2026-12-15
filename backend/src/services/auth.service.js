@@ -4,6 +4,7 @@ const { repository } = require('../data/repository');
 const { hashPassword, verifyPassword } = require('../utils/password');
 const { signToken } = require('../utils/token');
 const { AppError } = require('../utils/errors');
+const schoolService = require('./school.service');
 
 const USERNAME_REGEX = /^[a-zA-Z0-9_.-]{3,30}$/;
 
@@ -16,6 +17,12 @@ function sanitizeUser(user) {
     role: user.role,
     grade: user.grade,
     className: user.className,
+    schoolId: user.schoolId || null,
+    schoolName: user.schoolName || 'Umum',
+    schoolCode: user.schoolCode || 'UMUM',
+    isGeneral: Boolean(user.isGeneral),
+    teacherId: user.teacherId || null,
+    teacherName: user.teacherName || null,
     createdAt: user.createdAt,
   };
 }
@@ -41,15 +48,16 @@ async function login({ identifier, email, username, password }) {
     await repository.updateUserPassword(user.id, user.role, hashPassword(password));
   }
 
+  const enriched = await schoolService.enrichUser(user);
   const token = signToken({
-    sub: user.id,
-    role: user.role,
-    name: user.name,
+    sub: enriched.id,
+    role: enriched.role,
+    name: enriched.name,
   });
 
   return {
     token,
-    user: sanitizeUser(user),
+    user: sanitizeUser(enriched),
   };
 }
 
@@ -62,6 +70,12 @@ async function register({
   grade = 4,
   className = '4A',
   inviteCode = '',
+  schoolMode = '',
+  schoolName = '',
+  schoolCode = '',
+  teacherId = '',
+  _overrideSchoolId = null,
+  _overrideTeacherId = null,
 }) {
   const cleanName = String(name || '').trim();
   const cleanPassword = String(password || '');
@@ -109,6 +123,69 @@ async function register({
     throw new AppError('Email atau username sudah terdaftar.', 409);
   }
 
+  let resolvedSchoolId = null;
+  let resolvedTeacherId = null;
+  let resolvedClassName = targetRole === 'student' ? String(className || `${parsedGrade}A`).trim() : 'Wali Kelas 4';
+
+  if (targetRole === 'teacher') {
+    const cleanSchoolName = String(schoolName || '').trim();
+    const cleanSchoolCode = String(schoolCode || '').trim();
+    const effectiveMode =
+      schoolMode ||
+      (cleanSchoolCode && !cleanSchoolName ? 'join_school' : cleanSchoolName ? 'create_school' : '');
+
+    if (effectiveMode === 'join_school') {
+      if (!cleanSchoolCode) {
+        throw new AppError('Kode sekolah wajib diisi untuk bergabung ke sekolah.', 400);
+      }
+      const { school } = await schoolService.lookupSchoolByCode(cleanSchoolCode);
+      resolvedSchoolId = school.id;
+    } else if (effectiveMode === 'create_school') {
+      schoolService.validateSchoolName(cleanSchoolName);
+      const createdSchool = await schoolService.createUniqueSchool(cleanSchoolName);
+      resolvedSchoolId = createdSchool.id;
+    } else {
+      throw new AppError('Nama sekolah baru atau kode sekolah wajib diisi.', 400);
+    }
+  } else if (_overrideSchoolId && _overrideTeacherId) {
+    resolvedSchoolId = _overrideSchoolId;
+    resolvedTeacherId = _overrideTeacherId;
+  } else {
+    const cleanSchoolCode = String(schoolCode || '').trim();
+    const wantsSchool = schoolMode === 'school' || Boolean(cleanSchoolCode);
+
+    if (wantsSchool) {
+      if (!cleanSchoolCode) {
+        throw new AppError('Kode sekolah wajib diisi.', 400);
+      }
+      const { school, teachers } = await schoolService.lookupSchoolByCode(cleanSchoolCode);
+      if (teachers.length === 0) {
+        throw new AppError('Sekolah ini belum memiliki guru terdaftar.', 400);
+      }
+
+      const cleanTeacherId = String(teacherId || '').trim();
+      if (!cleanTeacherId) {
+        if (teachers.length === 1) {
+          resolvedTeacherId = teachers[0].id;
+        } else {
+          throw new AppError('Silakan pilih guru pembimbing Anda.', 400);
+        }
+      } else {
+        const validTeacher = teachers.find((t) => t.id === cleanTeacherId);
+        if (!validTeacher) {
+          throw new AppError('Guru yang dipilih tidak terdaftar di sekolah tersebut.', 400);
+        }
+        resolvedTeacherId = validTeacher.id;
+      }
+      resolvedSchoolId = school.id;
+    } else {
+      const publicSchool = await repository.getPublicSchool();
+      resolvedSchoolId = publicSchool.id;
+      resolvedTeacherId = null;
+      resolvedClassName = 'Umum';
+    }
+  }
+
   const newUserPayload = {
     id: `${targetRole === 'teacher' ? 'teacher' : 'student'}-${crypto.randomBytes(4).toString('hex')}`,
     name: cleanName,
@@ -117,21 +194,24 @@ async function register({
     passwordHash: hashPassword(cleanPassword),
     role: targetRole,
     grade: targetRole === 'student' ? parsedGrade : null,
-    className: targetRole === 'student' ? String(className || `${parsedGrade}A`).trim() : 'Wali Kelas 4',
+    className: resolvedClassName,
+    schoolId: resolvedSchoolId,
+    teacherId: resolvedTeacherId,
     createdAt: new Date().toISOString(),
   };
 
   const created = await repository.createUser(newUserPayload);
+  const enriched = await schoolService.enrichUser(created);
 
   const token = signToken({
-    sub: created.id,
-    role: created.role,
-    name: created.name,
+    sub: enriched.id,
+    role: enriched.role,
+    name: enriched.name,
   });
 
   return {
     token,
-    user: sanitizeUser(created),
+    user: sanitizeUser(enriched),
   };
 }
 
@@ -140,7 +220,8 @@ async function getProfile(userId) {
   if (!user) {
     throw new AppError('Pengguna tidak ditemukan.', 404);
   }
-  return sanitizeUser(user);
+  const enriched = await schoolService.enrichUser(user);
+  return sanitizeUser(enriched);
 }
 
 module.exports = {

@@ -1,6 +1,63 @@
 const crypto = require('crypto');
 const { repository } = require('../data/repository');
 const { AppError } = require('../utils/errors');
+const {
+  getWeeklyCycleInfo,
+  getPreviousWeeklyCycleInfo,
+  resolveUserPeriodKey,
+  selectWeeklyQuestionsForLevel,
+} = require('../utils/weeklyCycle');
+
+async function getVisibleQuestionsForUser(user = null, { levelId, grade } = {}) {
+  const all = await repository.listQuestions({ levelId, grade });
+
+  let visible = [];
+  if (!user) {
+    visible = all.filter((q) => !q.createdByTeacherId);
+  } else if (user.role === 'teacher') {
+    visible = all.filter((q) => !q.createdByTeacherId || q.createdByTeacherId === user.id);
+  } else if (user.role === 'student' && !user.isGeneral) {
+    visible = all.filter(
+      (q) => !q.createdByTeacherId || (user.teacherId && q.createdByTeacherId === user.teacherId)
+    );
+  } else {
+    // Siswa Umum: rotasi mingguan dari seluruh pool bank soal (maksimal 10 soal per level)
+    const curr = getWeeklyCycleInfo();
+    const prev = getPreviousWeeklyCycleInfo();
+
+    const groups = new Map();
+    for (const q of all) {
+      if (!groups.has(q.levelId)) groups.set(q.levelId, []);
+      groups.get(q.levelId).push(q);
+    }
+
+    const sortedLevelIds = [...groups.keys()].sort((a, b) => a.localeCompare(b));
+    for (const lvlId of sortedLevelIds) {
+      const selected = selectWeeklyQuestionsForLevel(
+        groups.get(lvlId),
+        curr.periodKey,
+        prev.periodKey,
+        10
+      );
+      visible.push(...selected);
+    }
+    return visible;
+  }
+
+  visible.sort((a, b) => {
+    if (a.levelId !== b.levelId) return a.levelId.localeCompare(b.levelId);
+    return (a.order || 0) - (b.order || 0);
+  });
+
+  const counters = {};
+  return visible.map((q) => {
+    counters[q.levelId] = (counters[q.levelId] || 0) + 1;
+    return {
+      ...q,
+      order: counters[q.levelId],
+    };
+  });
+}
 
 /**
  * Untuk siswa, sembunyikan validAnswers dan label role kartu ('distractor', dll)
@@ -13,6 +70,9 @@ function formatQuestionForRole(question, user = null, userAttempts = []) {
     return {
       ...question,
       totalValidAnswers: question.validAnswers.length,
+      createdByTeacherId: question.createdByTeacherId || null,
+      isSystemDefault: !question.createdByTeacherId,
+      canManage: Boolean(question.createdByTeacherId && question.createdByTeacherId === user.id),
     };
   }
 
@@ -96,7 +156,7 @@ async function validateQuestionPayload({
 }
 
 async function listQuestions({ levelId, grade, operationType, difficulty, user = null } = {}) {
-  let list = await repository.listQuestions({ levelId, grade });
+  let list = await getVisibleQuestionsForUser(user, { levelId, grade });
 
   if (operationType) {
     list = list.filter((q) => q.operationType === operationType);
@@ -105,13 +165,11 @@ async function listQuestions({ levelId, grade, operationType, difficulty, user =
     list = list.filter((q) => q.difficulty === difficulty);
   }
 
-  list.sort((a, b) => {
-    if (a.levelId !== b.levelId) return a.levelId.localeCompare(b.levelId);
-    return (a.order || 0) - (b.order || 0);
-  });
-
+  const periodKey = resolveUserPeriodKey(user);
   const userAttempts =
-    user && user.role === 'student' ? await repository.listAttempts({ userId: user.id }) : [];
+    user && user.role === 'student'
+      ? await repository.listAttempts({ userId: user.id, periodKey })
+      : [];
 
   return list.map((q) => formatQuestionForRole(q, user, userAttempts));
 }
@@ -121,14 +179,22 @@ async function getQuestionById(questionId, user = null) {
   if (!question) {
     throw new AppError(`Soal dengan id '${questionId}' tidak ditemukan.`, 404);
   }
+
+  const visible = await getVisibleQuestionsForUser(user, { levelId: question.levelId });
+  const visibleMatch = visible.find((q) => q.id === question.id);
+  if (!visibleMatch) {
+    throw new AppError('Soal ini tidak tersedia untuk akun Anda.', 403);
+  }
+
+  const periodKey = resolveUserPeriodKey(user);
   const userAttempts =
     user && user.role === 'student'
-      ? await repository.listAttempts({ userId: user.id, questionId })
+      ? await repository.listAttempts({ userId: user.id, questionId, periodKey })
       : [];
-  return formatQuestionForRole(question, user, userAttempts);
+  return formatQuestionForRole(visibleMatch, user, userAttempts);
 }
 
-async function createQuestion(payload) {
+async function createQuestion(payload, user = null) {
   const requiredCards = Number(payload.requiredCards || 3);
   const level = await validateQuestionPayload({ ...payload, requiredCards });
 
@@ -163,18 +229,34 @@ async function createQuestion(payload) {
     }),
     validAnswers: payload.validAnswers,
     explanation: String(payload.explanation || '').trim(),
+    createdByTeacherId: user ? user.id : null,
     createdAt: new Date().toISOString(),
   };
 
   const created = await repository.createQuestion(newQuestion);
-  return { ...created, totalValidAnswers: created.validAnswers.length };
+  return {
+    ...created,
+    totalValidAnswers: created.validAnswers.length,
+    isSystemDefault: !created.createdByTeacherId,
+    canManage: Boolean(user && created.createdByTeacherId === user.id),
+  };
 }
 
-async function updateQuestion(questionId, payload) {
+function assertQuestionOwnership(question, user) {
+  if (!question.createdByTeacherId) {
+    throw new AppError('Soal bawaan sistem tidak dapat diubah atau dihapus.', 403);
+  }
+  if (!user || question.createdByTeacherId !== user.id) {
+    throw new AppError('Anda hanya dapat mengubah atau menghapus soal buatan Anda sendiri.', 403);
+  }
+}
+
+async function updateQuestion(questionId, payload, user = null) {
   const current = await repository.findQuestionById(questionId);
   if (!current) {
     throw new AppError(`Soal dengan id '${questionId}' tidak ditemukan.`, 404);
   }
+  assertQuestionOwnership(current, user);
 
   const merged = {
     ...current,
@@ -198,18 +280,25 @@ async function updateQuestion(questionId, payload) {
   await validateQuestionPayload(merged);
 
   const updated = await repository.updateQuestion(questionId, merged);
-  return { ...updated, totalValidAnswers: updated.validAnswers.length };
+  return {
+    ...updated,
+    totalValidAnswers: updated.validAnswers.length,
+    isSystemDefault: false,
+    canManage: true,
+  };
 }
 
-async function deleteQuestion(questionId) {
+async function deleteQuestion(questionId, user = null) {
   const current = await repository.findQuestionById(questionId);
   if (!current) {
     throw new AppError(`Soal dengan id '${questionId}' tidak ditemukan.`, 404);
   }
+  assertQuestionOwnership(current, user);
   return repository.deleteQuestion(questionId);
 }
 
 module.exports = {
+  getVisibleQuestionsForUser,
   listQuestions,
   getQuestionById,
   createQuestion,

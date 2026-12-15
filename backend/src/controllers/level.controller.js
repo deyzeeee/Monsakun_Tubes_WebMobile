@@ -1,5 +1,6 @@
 const levelService = require('../services/level.service');
 const { sendSuccess } = require('../utils/response');
+const { getWeeklyCycleInfo } = require('../utils/weeklyCycle');
 
 async function list(req, res, next) {
   try {
@@ -12,6 +13,7 @@ async function list(req, res, next) {
     return sendSuccess(res, 'Daftar level Monsakun berhasil diambil.', {
       total: levels.length,
       levels,
+      weeklyCycle: req.user?.isGeneral ? getWeeklyCycleInfo() : null,
     });
   } catch (err) {
     return next(err);

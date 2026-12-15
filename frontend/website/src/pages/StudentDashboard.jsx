@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import NotebookLayout from '../components/NotebookLayout';
+import WeeklyCountdownBanner from '../components/WeeklyCountdownBanner';
 import { useAuth } from '../context/AuthContext';
 import { useAudio } from '../context/AudioContext';
 import { api } from '../services/api';
@@ -28,6 +29,8 @@ export default function StudentDashboard() {
   const [totalScore, setTotalScore] = useState(0);
   const [attemptedTotal, setAttemptedTotal] = useState(0);
   const [availableTotal, setAvailableTotal] = useState(30);
+  const [weeklyCycle, setWeeklyCycle] = useState(null);
+  const [reloadTick, setReloadTick] = useState(0);
   const [loading, setLoading] = useState(true);
   const [syncMessage, setSyncMessage] = useState('');
 
@@ -47,6 +50,7 @@ export default function StudentDashboard() {
         setAvailableTotal(guestData.availableTotal);
         setAttemptedTotal(guestData.attemptedTotal);
         setTotalScore(guestData.totalScore);
+        setWeeklyCycle(null);
         setLoading(false);
         return;
       }
@@ -61,7 +65,8 @@ export default function StudentDashboard() {
         setLevels(lvlRes.data?.levels || []);
         setTotalScore(progRes.data?.totalScore || 0);
         setAttemptedTotal(progRes.data?.attemptedQuestionsCount || 0);
-        setAvailableTotal(progRes.data?.totalAvailableQuestions || 30);
+        setAvailableTotal(progRes.data?.totalAvailableQuestions ?? 30);
+        setWeeklyCycle(lvlRes.data?.weeklyCycle || progRes.data?.weeklyCycle || null);
         // Perbarui cache bundle untuk berjaga bila nanti offline
         fetchAndCacheBundle(token, user?.id, false).catch(() => {});
       } catch {
@@ -69,8 +74,8 @@ export default function StudentDashboard() {
         if (!active) return;
         setIsOnline(false);
         const cached = getCachedBundle(user?.id);
-        const queue = getOfflineQueue(user?.id);
         if (cached) {
+          const queue = getOfflineQueue(user?.id, cached.periodKey || null);
           const cachedLevels = (cached.levels || []).map((lvl) => {
             const qsInLvl = (cached.questions || []).filter((q) => q.levelId === lvl.id);
             const queuedInLvl = queue.filter((a) =>
@@ -105,8 +110,10 @@ export default function StudentDashboard() {
           );
           setAttemptedTotal(totalAttempted);
           setAvailableTotal((cached.questions || []).length || 30);
+          setWeeklyCycle(cached.weeklyCycle || cached.studentProgress?.weeklyCycle || null);
         } else {
           setLevels(getPracticeLevels());
+          setWeeklyCycle(null);
         }
       } finally {
         if (active) setLoading(false);
@@ -117,7 +124,7 @@ export default function StudentDashboard() {
     return () => {
       active = false;
     };
-  }, [isGuest, token, user?.id, setIsOnline]);
+  }, [isGuest, token, user?.id, setIsOnline, reloadTick]);
 
   async function handleManualSync() {
     setSyncMessage('Mengirim...');
@@ -132,6 +139,20 @@ export default function StudentDashboard() {
       setSyncMessage('Belum ada koneksi. Jawaban tetap tersimpan di perangkat.');
     }
   }
+
+  const identityLabel = isGuest
+    ? 'Mode Latihan'
+    : user?.isGeneral
+      ? 'Akun Umum · Latihan Mingguan'
+      : `${user?.schoolName || 'Sekolah'} · Kelas ${user?.className || '4A'}${
+          user?.teacherName ? ` · ${user.teacherName}` : ''
+        }`;
+
+  const identitySubtitle = isGuest
+    ? 'Progres tidak disimpan.'
+    : user?.isGeneral
+      ? 'Setiap soal dikerjakan 1× per minggu. Soal & skor direset otomatis tiap Senin 00:00 WIB.'
+      : 'Setiap soal hanya bisa dikerjakan 1 kali.';
 
   return (
     <NotebookLayout
@@ -152,15 +173,13 @@ export default function StudentDashboard() {
         <div className="flex flex-col justify-between gap-4 rounded-[20px] border-2 border-[#DDD0B8] bg-[#FFFDF8] p-5 shadow-[0_5px_0_0_#DDD0B8] sm:flex-row sm:items-center sm:p-7">
           <div>
             <p className="font-nunito text-xs font-extrabold tracking-wider text-[#1D63B8] uppercase">
-              {isGuest ? 'Mode Latihan' : `Kelas ${user?.className || '4A'}`}
+              {identityLabel}
             </p>
             <h1 className="mt-1 font-fredoka text-3xl font-bold text-[#24201C] sm:text-[34px]">
               Halo, {user?.name || 'Siswa'}!
             </h1>
             <p className="mt-1 font-nunito text-sm font-bold text-[#595147]">
-              {isGuest
-                ? 'Progres tidak disimpan.'
-                : 'Setiap soal hanya bisa dikerjakan 1 kali.'}
+              {identitySubtitle}
             </p>
           </div>
 
@@ -177,6 +196,14 @@ export default function StudentDashboard() {
             </div>
           </div>
         </div>
+
+        {/* Countdown Reset Mingguan (Khusus Siswa Umum) */}
+        {!isGuest && user?.isGeneral && weeklyCycle && (
+          <WeeklyCountdownBanner
+            weeklyCycle={weeklyCycle}
+            onResetReached={() => setReloadTick((n) => n + 1)}
+          />
+        )}
 
         {/* Banner Sinkronisasi Offline */}
         {!isGuest && (pendingSyncCount > 0 || !isOnline || syncMessage) && (

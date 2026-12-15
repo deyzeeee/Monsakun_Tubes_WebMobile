@@ -3,16 +3,32 @@ const { AppError } = require('../utils/errors');
 const { register } = require('./auth.service');
 const { getStudentHistory, getStudentProgress } = require('./attempt.service');
 const { getLeaderboard } = require('./leaderboard.service');
+const questionService = require('./question.service');
+const { PERMANENT_PERIOD } = require('../utils/weeklyCycle');
 
-async function getDashboardStats() {
-  const [students, teachers, levels, questions, attempts, topStudents] = await Promise.all([
-    repository.listUsers({ role: 'student' }),
-    repository.listUsers({ role: 'teacher' }),
+async function assertTeacherOwnsStudent(teacher, studentId) {
+  const student = await repository.findUserById(studentId);
+  if (!student || student.role !== 'student') {
+    throw new AppError(`Siswa dengan id '${studentId}' tidak ditemukan.`, 404);
+  }
+  if (!student.teacherId || student.teacherId !== teacher.id) {
+    throw new AppError('Anda tidak memiliki akses ke data siswa guru lain.', 403);
+  }
+  return student;
+}
+
+async function getDashboardStats(teacher) {
+  const [students, teachersInSchool, levels, questions, rawAttempts, topStudents] = await Promise.all([
+    repository.listUsers({ role: 'student', schoolId: teacher.schoolId, teacherId: teacher.id }),
+    repository.listUsers({ role: 'teacher', schoolId: teacher.schoolId }),
     repository.listLevels(),
-    repository.listQuestions(),
-    repository.listAttempts(),
-    getLeaderboard({ limit: 5 }),
+    questionService.getVisibleQuestionsForUser(teacher),
+    repository.listAttempts({ periodKey: PERMANENT_PERIOD }),
+    getLeaderboard({ limit: 5, user: teacher, scope: 'teacher' }),
   ]);
+
+  const studentIds = new Set(students.map((s) => s.id));
+  const attempts = rawAttempts.filter((a) => studentIds.has(a.userId));
 
   const totalAttempts = attempts.length;
   const correctAttempts = attempts.filter((a) => a.isCorrect).length;
@@ -44,9 +60,14 @@ async function getDashboardStats() {
 
   return {
     databaseMode: repository.getMode(),
+    school: {
+      id: teacher.schoolId,
+      name: teacher.schoolName,
+      code: teacher.schoolCode,
+    },
     summary: {
       totalStudents: students.length,
-      totalTeachers: teachers.length,
+      totalTeachers: teachersInSchool.length,
       totalLevels: levels.length,
       totalQuestions: questions.length,
       totalAttempts,
@@ -59,17 +80,23 @@ async function getDashboardStats() {
   };
 }
 
-async function listStudents({ grade, className } = {}) {
-  const [students, questions, allAttempts] = await Promise.all([
-    repository.listUsers({ role: 'student', grade, className }),
-    repository.listQuestions(),
-    repository.listAttempts(),
+async function listStudents(teacher, { grade, className } = {}) {
+  const [students, questions, rawAttempts] = await Promise.all([
+    repository.listUsers({
+      role: 'student',
+      grade,
+      className,
+      schoolId: teacher.schoolId,
+      teacherId: teacher.id,
+    }),
+    questionService.getVisibleQuestionsForUser(teacher),
+    repository.listAttempts({ periodKey: PERMANENT_PERIOD }),
   ]);
 
   const qMap = new Map(questions.map((q) => [q.id, q]));
 
   return students.map((student) => {
-    const attempts = allAttempts.filter((a) => a.userId === student.id);
+    const attempts = rawAttempts.filter((a) => a.userId === student.id);
     const totalAttempts = attempts.length;
     const correctAttempts = attempts.filter((a) => a.isCorrect);
     const solvedIds = [...new Set(correctAttempts.map((a) => a.questionId))];
@@ -85,6 +112,8 @@ async function listStudents({ grade, className } = {}) {
       username: student.username,
       grade: student.grade,
       className: student.className,
+      schoolId: student.schoolId,
+      teacherId: student.teacherId,
       createdAt: student.createdAt,
       totalScore,
       solvedQuestionsCount: solvedIds.length,
@@ -96,11 +125,8 @@ async function listStudents({ grade, className } = {}) {
   });
 }
 
-async function getStudentDetail(studentId) {
-  const student = await repository.findUserById(studentId);
-  if (!student || student.role !== 'student') {
-    throw new AppError(`Siswa dengan id '${studentId}' tidak ditemukan.`, 404);
-  }
+async function getStudentDetail(teacher, studentId) {
+  const student = await assertTeacherOwnsStudent(teacher, studentId);
 
   const [progress, recentAttempts] = await Promise.all([
     getStudentProgress(student.id),
@@ -115,6 +141,8 @@ async function getStudentDetail(studentId) {
       username: student.username,
       grade: student.grade,
       className: student.className,
+      schoolId: student.schoolId,
+      teacherId: student.teacherId,
       createdAt: student.createdAt,
     },
     progress,
@@ -122,16 +150,19 @@ async function getStudentDetail(studentId) {
   };
 }
 
-async function createStudentByTeacher(payload) {
+async function createStudentByTeacher(teacher, payload) {
   const { user } = await register({
     ...payload,
     role: 'student',
     password: payload.password || 'password123',
+    _overrideSchoolId: teacher.schoolId,
+    _overrideTeacherId: teacher.id,
   });
   return user;
 }
 
-async function deleteStudent(studentId) {
+async function deleteStudent(teacher, studentId) {
+  await assertTeacherOwnsStudent(teacher, studentId);
   const removed = await repository.deleteStudent(studentId);
   if (!removed) {
     throw new AppError(`Siswa dengan id '${studentId}' tidak ditemukan.`, 404);
@@ -144,13 +175,14 @@ async function deleteStudent(studentId) {
   };
 }
 
-async function resetStudentAttempts(studentId, { questionId = null, levelId = null } = {}) {
-  const student = await repository.findUserById(studentId);
-  if (!student || student.role !== 'student') {
-    throw new AppError(`Siswa dengan id '${studentId}' tidak ditemukan.`, 404);
-  }
+async function resetStudentAttempts(teacher, studentId, { questionId = null, levelId = null } = {}) {
+  const student = await assertTeacherOwnsStudent(teacher, studentId);
 
-  const removedCount = await repository.deleteAttemptsByUser(studentId, { questionId, levelId });
+  const removedCount = await repository.deleteAttemptsByUser(studentId, {
+    questionId,
+    levelId,
+    periodKey: PERMANENT_PERIOD,
+  });
 
   return {
     studentId: student.id,
@@ -159,13 +191,22 @@ async function resetStudentAttempts(studentId, { questionId = null, levelId = nu
   };
 }
 
-async function getQuestionAnalytics(questionId) {
+async function getQuestionAnalytics(teacher, questionId) {
   const question = await repository.findQuestionById(questionId);
   if (!question) {
     throw new AppError(`Soal dengan id '${questionId}' tidak ditemukan.`, 404);
   }
+  if (question.createdByTeacherId && question.createdByTeacherId !== teacher.id) {
+    throw new AppError('Anda tidak memiliki akses ke statistik soal milik guru lain.', 403);
+  }
 
-  const attempts = await repository.listAttempts({ questionId });
+  const [students, rawAttempts] = await Promise.all([
+    repository.listUsers({ role: 'student', schoolId: teacher.schoolId, teacherId: teacher.id }),
+    repository.listAttempts({ questionId, periodKey: PERMANENT_PERIOD }),
+  ]);
+
+  const studentIds = new Set(students.map((s) => s.id));
+  const attempts = rawAttempts.filter((a) => studentIds.has(a.userId));
   const correctAttempts = attempts.filter((a) => a.isCorrect);
 
   const answerDistribution = question.validAnswers.map((seq, idx) => ({

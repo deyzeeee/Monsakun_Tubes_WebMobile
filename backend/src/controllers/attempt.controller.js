@@ -15,7 +15,7 @@ async function submit(req, res, next) {
 
 async function history(req, res, next) {
   try {
-    const items = await attemptService.getStudentHistory(req.user.id, {
+    const items = await attemptService.getStudentHistory(req.user, {
       levelId: req.query.levelId,
       limit: req.query.limit,
     });
@@ -30,7 +30,7 @@ async function history(req, res, next) {
 
 async function progress(req, res, next) {
   try {
-    const summary = await attemptService.getStudentProgress(req.user.id);
+    const summary = await attemptService.getStudentProgress(req.user);
     return sendSuccess(res, 'Ringkasan progress belajar berhasil diambil.', summary);
   } catch (err) {
     return next(err);

@@ -8,7 +8,7 @@ const router = express.Router();
 router.get('/bundle', optionalAuth, syncController.getBundle);
 
 // Lightweight leaderboard snapshot dengan ETag / 304 Not Modified
-router.get('/leaderboard', syncController.getLeaderboardSnapshot);
+router.get('/leaderboard', optionalAuth, syncController.getLeaderboardSnapshot);
 
 // Batch sync antrean pengerjaan offline siswa (idempotent via clientAttemptId)
 router.post('/attempts', authenticate, syncController.syncAttempts);

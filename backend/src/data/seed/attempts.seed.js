@@ -1,4 +1,4 @@
-const attemptsSeed = [
+const rawAttemptsSeed = [
   // Nadia Putri (Kelas 4A) - Level 1 (4 soal)
   {
     id: 'att-1',
@@ -148,5 +148,10 @@ const attemptsSeed = [
     submittedAt: '2026-11-30T07:00:00.000Z',
   },
 ];
+
+const attemptsSeed = rawAttemptsSeed.map((att) => ({
+  ...att,
+  periodKey: 'PERMANENT',
+}));
 
 module.exports = { attemptsSeed };

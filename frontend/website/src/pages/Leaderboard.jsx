@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import NotebookLayout from '../components/NotebookLayout';
+import WeeklyCountdownBanner from '../components/WeeklyCountdownBanner';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import {
@@ -14,35 +15,71 @@ import trophyImg from '../assets/trophy.png';
 export default function Leaderboard() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, isOnline, setIsOnline } = useAuth();
+  const { user, token, isOnline, setIsOnline } = useAuth();
 
   const sessionSummary = location.state?.sessionSummary || null;
 
+  const [scope, setScope] = useState('teacher');
   const [classFilter, setClassFilter] = useState('');
   const [levelFilter, setLevelFilter] = useState('');
   const [rankings, setRankings] = useState([]);
   const [snapshotAt, setSnapshotAt] = useState('');
+  const [lbMeta, setLbMeta] = useState({
+    scope: 'teacher',
+    isGeneral: false,
+    schoolName: '',
+    teacherName: '',
+    weeklyCycle: null,
+    periodKey: null,
+  });
+  const [reloadTick, setReloadTick] = useState(0);
   const [fromCache, setFromCache] = useState(false);
   const [loading, setLoading] = useState(true);
   const [showSummary, setShowSummary] = useState(false);
+
+  const isSchoolUser = Boolean(user && !user.isGuest && !user.isGeneral);
+  const effectiveScope = isSchoolUser ? scope : 'general';
+  const effectiveClassFilter = isSchoolUser || user?.isGuest ? classFilter : '';
 
   useEffect(() => {
     let active = true;
 
     async function loadLeaderboard() {
       setLoading(true);
-      const filters = { grade: 4, className: classFilter, levelId: levelFilter };
+      const filters = {
+        userId: user?.id || 'public',
+        scope: effectiveScope,
+        grade: 4,
+        className: effectiveClassFilter,
+        levelId: levelFilter,
+      };
       const cached = getLeaderboardCache(filters);
-      const applyLocalRankings = (rows) =>
+      const applyLocalRankings = (rows, periodKey) =>
         user?.isGuest
-          ? mergeGuestIntoLeaderboard(rows, user, { className: classFilter, levelId: levelFilter })
-          : mergeOfflineQueueIntoLeaderboard(rows, user);
+          ? mergeGuestIntoLeaderboard(rows, user, {
+              className: effectiveClassFilter,
+              levelId: levelFilter,
+            })
+          : mergeOfflineQueueIntoLeaderboard(rows, user, periodKey || null);
+
+      const syncMeta = (snapshot) => {
+        setLbMeta({
+          scope: snapshot?.scope || effectiveScope,
+          isGeneral: snapshot?.isGeneral ?? !isSchoolUser,
+          schoolName: snapshot?.schoolName || user?.schoolName || '',
+          teacherName: snapshot?.teacherName || user?.teacherName || '',
+          weeklyCycle: snapshot?.weeklyCycle || null,
+          periodKey: snapshot?.periodKey || null,
+        });
+      };
 
       try {
         const res = await api.getLeaderboard({
+          token: user?.isGuest ? null : token,
           grade: 4,
-          className: classFilter,
+          className: effectiveClassFilter,
           levelId: levelFilter,
+          scope: effectiveScope,
           limit: 50,
           etag: cached?.etag || null,
         });
@@ -54,7 +91,8 @@ export default function Leaderboard() {
           saveLeaderboardCache(filters, res.data, res.etag);
         }
 
-        const merged = applyLocalRankings(snapshot?.rankings || []);
+        syncMeta(snapshot);
+        const merged = applyLocalRankings(snapshot?.rankings || [], snapshot?.periodKey);
         setRankings(merged);
         setSnapshotAt(snapshot?.snapshotAt || new Date().toISOString());
         setFromCache(false);
@@ -62,12 +100,13 @@ export default function Leaderboard() {
         if (!active) return;
         setIsOnline(false);
         if (cached) {
-          const merged = applyLocalRankings(cached.rankings || []);
+          syncMeta(cached);
+          const merged = applyLocalRankings(cached.rankings || [], cached.periodKey);
           setRankings(merged);
           setSnapshotAt(cached.snapshotAt || cached.cachedAt || '');
           setFromCache(true);
         } else {
-          setRankings(applyLocalRankings([]));
+          setRankings(applyLocalRankings([], null));
           setFromCache(true);
         }
       } finally {
@@ -79,10 +118,31 @@ export default function Leaderboard() {
     return () => {
       active = false;
     };
-  }, [classFilter, levelFilter, user, setIsOnline]);
+  }, [
+    token,
+    effectiveScope,
+    effectiveClassFilter,
+    levelFilter,
+    isSchoolUser,
+    user,
+    setIsOnline,
+    reloadTick,
+  ]);
 
   const backTarget =
     user?.role === 'student' ? '/student' : user?.role === 'teacher' ? '/teacher' : '/';
+
+  const headingTitle = user?.isGuest
+    ? 'Papan Peringkat Kelas 4'
+    : isSchoolUser
+      ? `Papan Peringkat ${lbMeta.schoolName || user?.schoolName || 'Sekolah'}`
+      : 'Papan Peringkat Umum (Pekan Ini)';
+
+  const scopeCaption = isSchoolUser
+    ? lbMeta.scope === 'school'
+      ? 'Semua Guru di Sekolah'
+      : `Murid ${lbMeta.teacherName || (user?.role === 'teacher' ? user?.name : 'Guruku')}`
+    : null;
 
   return (
     <NotebookLayout
@@ -169,34 +229,49 @@ export default function Leaderboard() {
           </>
         )}
 
-        {/* Papan Peringkat Kelas */}
+        {/* Papan Peringkat */}
         <div className="flex w-full flex-col gap-4 rounded-[20px] border-2 border-[#DDD0B8] bg-[#FFFDF8] px-4 py-6 shadow-[0_5px_0_0_#DDD0B8] md:px-7">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="flex items-center gap-2 font-fredoka text-2xl font-bold text-[#24201C]">
-                <span>Papan Peringkat Kelas 4</span>
+                <span>{headingTitle}</span>
                 <img src={trophyImg} alt="" aria-hidden="true" className="h-7 w-7 object-contain" />
               </h2>
-              {snapshotAt && (
+              {(scopeCaption || snapshotAt) && (
                 <p className="mt-0.5 font-nunito text-xs font-bold text-[#7A6E5D]">
+                  {scopeCaption ? `${scopeCaption} · ` : ''}
                   {fromCache || !isOnline ? 'Data offline · ' : ''}
-                  Diperbarui: {new Date(snapshotAt).toLocaleString('id-ID')}
+                  {snapshotAt ? `Diperbarui: ${new Date(snapshotAt).toLocaleString('id-ID')}` : ''}
                 </p>
               )}
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <select
-                aria-label="Filter kelas"
-                value={classFilter}
-                onChange={(e) => setClassFilter(e.target.value)}
-                className="rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3 py-2 font-nunito text-xs font-extrabold text-[#24201C]"
-              >
-                <option value="">Semua Kelas</option>
-                <option value="4A">Kelas 4A</option>
-                <option value="4B">Kelas 4B</option>
-                <option value="4C">Kelas 4C</option>
-              </select>
+              {isSchoolUser && (
+                <select
+                  aria-label="Cakupan peringkat"
+                  value={scope}
+                  onChange={(e) => setScope(e.target.value)}
+                  className="rounded-xl border-2 border-[#1D63B8] bg-[#E6F1FC] px-3 py-2 font-nunito text-xs font-extrabold text-[#144B8E]"
+                >
+                  <option value="teacher">Kelas Guruku</option>
+                  <option value="school">Satu Sekolah</option>
+                </select>
+              )}
+
+              {(isSchoolUser || user?.isGuest) && (
+                <select
+                  aria-label="Filter kelas"
+                  value={classFilter}
+                  onChange={(e) => setClassFilter(e.target.value)}
+                  className="rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3 py-2 font-nunito text-xs font-extrabold text-[#24201C]"
+                >
+                  <option value="">Semua Kelas</option>
+                  <option value="4A">Kelas 4A</option>
+                  <option value="4B">Kelas 4B</option>
+                  <option value="4C">Kelas 4C</option>
+                </select>
+              )}
 
               <select
                 aria-label="Filter level"
@@ -211,6 +286,14 @@ export default function Leaderboard() {
               </select>
             </div>
           </div>
+
+          {!isSchoolUser && !user?.isGuest && lbMeta.weeklyCycle && (
+            <WeeklyCountdownBanner
+              compact
+              weeklyCycle={lbMeta.weeklyCycle}
+              onResetReached={() => setReloadTick((n) => n + 1)}
+            />
+          )}
 
           {loading ? (
             <p className="py-6 text-center font-nunito text-sm font-bold text-[#595147]">

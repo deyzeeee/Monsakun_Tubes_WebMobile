@@ -14,6 +14,8 @@ const usersSeed = [
     role: 'teacher',
     grade: null,
     className: 'Wali Kelas 4',
+    schoolId: 'school-2',
+    teacherId: null,
     createdAt: '2026-11-01T08:00:00.000Z',
   },
   {
@@ -25,7 +27,9 @@ const usersSeed = [
     passwordHash: DEFAULT_PASSWORD_HASH,
     role: 'teacher',
     grade: null,
-    className: 'Wali Kelas 4A',
+    className: 'Wali Kelas 4B',
+    schoolId: 'school-2',
+    teacherId: null,
     createdAt: '2026-11-01T08:05:00.000Z',
   },
   {
@@ -38,6 +42,8 @@ const usersSeed = [
     role: 'student',
     grade: 4,
     className: '4A',
+    schoolId: 'school-2',
+    teacherId: 'teacher-1',
     createdAt: '2026-11-02T09:05:00.000Z',
   },
   {
@@ -50,6 +56,8 @@ const usersSeed = [
     role: 'student',
     grade: 4,
     className: '4A',
+    schoolId: 'school-2',
+    teacherId: 'teacher-1',
     createdAt: '2026-11-02T09:00:00.000Z',
   },
   {
@@ -62,6 +70,8 @@ const usersSeed = [
     role: 'student',
     grade: 4,
     className: '4A',
+    schoolId: 'school-2',
+    teacherId: 'teacher-1',
     createdAt: '2026-11-02T09:10:00.000Z',
   },
   {
@@ -74,6 +84,8 @@ const usersSeed = [
     role: 'student',
     grade: 4,
     className: '4A',
+    schoolId: 'school-2',
+    teacherId: 'teacher-1',
     createdAt: '2026-11-02T09:15:00.000Z',
   },
   {
@@ -86,6 +98,8 @@ const usersSeed = [
     role: 'student',
     grade: 4,
     className: '4B',
+    schoolId: 'school-2',
+    teacherId: 'teacher-2',
     createdAt: '2026-11-02T09:20:00.000Z',
   },
   {
@@ -98,6 +112,8 @@ const usersSeed = [
     role: 'student',
     grade: 4,
     className: '4B',
+    schoolId: 'school-2',
+    teacherId: 'teacher-2',
     createdAt: '2026-11-02T09:25:00.000Z',
   },
   {
@@ -110,6 +126,8 @@ const usersSeed = [
     role: 'student',
     grade: 4,
     className: '4B',
+    schoolId: 'school-2',
+    teacherId: 'teacher-2',
     createdAt: '2026-11-02T09:30:00.000Z',
   },
   {
@@ -122,7 +140,23 @@ const usersSeed = [
     role: 'student',
     grade: 4,
     className: '4A',
+    schoolId: 'school-2',
+    teacherId: 'teacher-1',
     createdAt: '2026-11-02T09:35:00.000Z',
+  },
+  {
+    id: 'student-9',
+    dbId: 9,
+    name: 'Budi Mandiri',
+    email: 'budi_umum@siswa.monsakun.id',
+    username: 'budi_umum',
+    passwordHash: DEFAULT_PASSWORD_HASH,
+    role: 'student',
+    grade: 4,
+    className: 'Umum',
+    schoolId: 'school-1',
+    teacherId: null,
+    createdAt: '2026-11-02T09:40:00.000Z',
   },
 ];
 

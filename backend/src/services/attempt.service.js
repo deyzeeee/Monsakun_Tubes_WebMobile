@@ -1,6 +1,21 @@
 const crypto = require('crypto');
 const { repository } = require('../data/repository');
 const { AppError } = require('../utils/errors');
+const questionService = require('./question.service');
+const schoolService = require('./school.service');
+const { getWeeklyCycleInfo, resolveUserPeriodKey } = require('../utils/weeklyCycle');
+
+async function resolveEnrichedStudent(userOrId) {
+  if (!userOrId) return null;
+  if (typeof userOrId === 'string') {
+    const raw = await repository.findUserById(userOrId);
+    return raw ? schoolService.enrichUser(raw) : null;
+  }
+  if (userOrId.isGeneral !== undefined) {
+    return userOrId;
+  }
+  return schoolService.enrichUser(userOrId);
+}
 
 function formatCorrectAnswers(question) {
   const cardMap = new Map(question.cards.map((c) => [c.id, c.text]));
@@ -79,14 +94,28 @@ async function submitAnswer(
     throw new AppError('questionId dan selectedCardIds (array) wajib diisi.', 400);
   }
 
+  const enrichedUser = await resolveEnrichedStudent(user);
+  if (!enrichedUser) {
+    throw new AppError('Pengguna tidak ditemukan.', 404);
+  }
+
   const question = await repository.findQuestionById(questionId);
   if (!question) {
     throw new AppError(`Soal dengan id '${questionId}' tidak ditemukan.`, 404);
   }
 
+  const visibleInLevel = await questionService.getVisibleQuestionsForUser(enrichedUser, {
+    levelId: question.levelId,
+  });
+  if (!visibleInLevel.some((q) => q.id === question.id)) {
+    throw new AppError('Soal ini tidak tersedia untuk akun Anda.', 403);
+  }
+
+  const periodKey = resolveUserPeriodKey(enrichedUser);
+
   // Idempotensi untuk sinkronisasi offline: jika clientAttemptId sudah pernah masuk, kembalikan hasil tersimpan
   if (clientAttemptId) {
-    const existing = await repository.findAttemptByClientId(user.id, clientAttemptId);
+    const existing = await repository.findAttemptByClientId(enrichedUser.id, clientAttemptId, periodKey);
     if (existing) {
       const cardMap = new Map(question.cards.map((c) => [c.id, c.text]));
       const posedStory = existing.selectedCardIds.map((cid) => cardMap.get(cid)).filter(Boolean);
@@ -107,6 +136,7 @@ async function submitAnswer(
         alreadySolvedBefore: false,
         correctAnswers: formatCorrectAnswers(question),
         explanation: question.explanation || null,
+        periodKey,
         submittedAt: existing.submittedAt,
       };
     }
@@ -131,8 +161,12 @@ async function submitAnswer(
     }
   }
 
-  // Pengaman 1 user hanya 1x mengerjakan per soal
-  const alreadyAttempted = await repository.findAttemptByUserAndQuestion(user.id, question.id);
+  // Pengaman 1 user hanya 1x mengerjakan per soal (pada periode aktif)
+  const alreadyAttempted = await repository.findAttemptByUserAndQuestion(
+    enrichedUser.id,
+    question.id,
+    periodKey
+  );
   if (alreadyAttempted) {
     throw new AppError(
       'Kamu sudah pernah mengerjakan soal ini. Setiap siswa hanya diperbolehkan mengerjakan 1 kali.',
@@ -151,7 +185,7 @@ async function submitAnswer(
   const attemptPayload = {
     id: `att-${crypto.randomBytes(4).toString('hex')}`,
     ...(clientAttemptId ? { clientAttemptId: String(clientAttemptId) } : {}),
-    userId: user.id,
+    userId: enrichedUser.id,
     levelId: question.levelId,
     questionId: question.id,
     selectedCardIds,
@@ -159,6 +193,7 @@ async function submitAnswer(
     matchedAnswerIndex: evaluation.matchedAnswerIndex,
     scoreEarned,
     durationSeconds: Math.max(0, Number(durationSeconds) || 0),
+    periodKey,
     feedback: evaluation.feedback,
     submittedAt: validTimestamp,
     syncedAt: new Date().toISOString(),
@@ -187,12 +222,17 @@ async function submitAnswer(
     // Kunci jawaban hanya dikirim setelah siswa men-submit & mengunci soal ini
     correctAnswers: formatCorrectAnswers(question),
     explanation: question.explanation || null,
+    periodKey,
     submittedAt: savedAttempt.submittedAt,
   };
 }
 
-async function getStudentHistory(userId, { levelId, limit = 50 } = {}) {
-  const list = await repository.listAttempts({ userId, levelId });
+async function getStudentHistory(userOrId, { levelId, limit = 50 } = {}) {
+  const student = await resolveEnrichedStudent(userOrId);
+  if (!student) return [];
+  const periodKey = resolveUserPeriodKey(student);
+
+  const list = await repository.listAttempts({ userId: student.id, levelId, periodKey });
   list.sort((a, b) => new Date(b.submittedAt) - new Date(a.submittedAt));
 
   const questions = await repository.listQuestions();
@@ -208,11 +248,14 @@ async function getStudentHistory(userId, { levelId, limit = 50 } = {}) {
   });
 }
 
-async function getStudentProgress(userId) {
-  const [userAttempts, allLevels, allQuestions] = await Promise.all([
-    repository.listAttempts({ userId }),
+async function getStudentProgress(userOrId) {
+  const student = await resolveEnrichedStudent(userOrId);
+  const periodKey = resolveUserPeriodKey(student);
+
+  const [userAttempts, allLevels, visibleQuestions] = await Promise.all([
+    student ? repository.listAttempts({ userId: student.id, periodKey }) : Promise.resolve([]),
     repository.listLevels(),
-    repository.listQuestions(),
+    questionService.getVisibleQuestionsForUser(student),
   ]);
 
   const totalAttempts = userAttempts.length;
@@ -222,7 +265,7 @@ async function getStudentProgress(userId) {
   ];
   const attemptedQuestionIds = [...new Set(userAttempts.map((a) => a.questionId))];
 
-  const qMap = new Map(allQuestions.map((q) => [q.id, q]));
+  const qMap = new Map(visibleQuestions.map((q) => [q.id, q]));
   const totalScore = solvedQuestionIds.reduce((acc, qId) => {
     const q = qMap.get(qId);
     return acc + (q ? q.points : 0);
@@ -232,7 +275,7 @@ async function getStudentProgress(userId) {
     .slice()
     .sort((a, b) => a.levelNumber - b.levelNumber)
     .map((level) => {
-      const levelQuestionIds = allQuestions
+      const levelQuestionIds = visibleQuestions
         .filter((q) => q.levelId === level.id)
         .map((q) => q.id);
       const solvedInLevel = solvedQuestionIds.filter((qId) => levelQuestionIds.includes(qId));
@@ -261,8 +304,10 @@ async function getStudentProgress(userId) {
     accuracyPercent: totalAttempts > 0 ? Math.round((correctAttempts / totalAttempts) * 100) : 0,
     solvedQuestionsCount: solvedQuestionIds.length,
     attemptedQuestionsCount: attemptedQuestionIds.length,
-    totalAvailableQuestions: allQuestions.length,
+    totalAvailableQuestions: visibleQuestions.length,
     levels,
+    periodKey,
+    weeklyCycle: student?.isGeneral ? getWeeklyCycleInfo() : null,
   };
 }
 

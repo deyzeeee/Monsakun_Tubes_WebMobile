@@ -2,8 +2,10 @@ const crypto = require('crypto');
 const { repository } = require('../data/repository');
 const { AppError } = require('../utils/errors');
 const levelService = require('./level.service');
+const questionService = require('./question.service');
 const attemptService = require('./attempt.service');
 const leaderboardService = require('./leaderboard.service');
+const { getWeeklyCycleInfo, resolveUserPeriodKey } = require('../utils/weeklyCycle');
 
 function computeVersionHash(payload) {
   const digest = crypto.createHash('sha256').update(JSON.stringify(payload)).digest('hex');
@@ -21,17 +23,44 @@ function hashAnswerSequence(questionId, cardIds) {
     .digest('hex');
 }
 
-async function getLeaderboardSnapshot({ grade, className, levelId, limit = 50 } = {}) {
-  const rankings = await leaderboardService.getLeaderboard({ grade, className, levelId, limit });
-  const version = computeVersionHash(rankings);
+async function getLeaderboardSnapshot({
+  grade,
+  className,
+  levelId,
+  limit = 50,
+  user = null,
+  scope = 'teacher',
+} = {}) {
+  const { rankings, meta } = await leaderboardService.getLeaderboardWithMeta({
+    grade,
+    className,
+    levelId,
+    limit,
+    user,
+    scope,
+  });
+
+  const version = computeVersionHash({
+    scope: meta.scope,
+    periodKey: meta.periodKey,
+    schoolName: meta.schoolName,
+    rankings,
+  });
 
   return {
     version,
     snapshotAt: new Date().toISOString(),
+    scope: meta.scope,
+    isGeneral: meta.isGeneral,
+    schoolName: meta.schoolName,
+    teacherName: meta.teacherName,
+    periodKey: meta.periodKey,
+    weeklyCycle: meta.weeklyCycle,
     filters: {
       grade: grade !== undefined && grade !== null && grade !== '' ? Number(grade) : null,
       className: className || null,
       levelId: levelId || null,
+      scope: meta.scope,
     },
     total: rankings.length,
     rankings,
@@ -41,25 +70,32 @@ async function getLeaderboardSnapshot({ grade, className, levelId, limit = 50 } 
 /**
  * Paket lengkap Offline Bundle dalam 1 kali request hemat kuota:
  * - Daftar level bertingkat
- * - Semua soal + kartu kalimat + answerHashes (tanpa membocorkan validAnswers mentah)
- * - Snapshot leaderboard terbaru
- * - Progress siswa + status isAttempted/isSolved (bila login)
+ * - Soal yang terlihat bagi user + kartu kalimat + answerHashes
+ * - Snapshot leaderboard terbaru (terisolasi sesuai sekolah/guru atau Umum)
+ * - Progress siswa + status isAttempted/isSolved (pada periode aktif)
  */
 async function getOfflineBundle({ grade = 4, includeAnswerHashes = true, user = null } = {}) {
-  const [levels, allQuestions, leaderboardSnapshot] = await Promise.all([
+  const periodKey = resolveUserPeriodKey(user);
+  const weeklyCycle = user && user.isGeneral ? getWeeklyCycleInfo() : null;
+
+  const [levels, visibleQuestions, leaderboardSnapshot] = await Promise.all([
     levelService.listLevels({ grade, user }),
-    repository.listQuestions(),
-    getLeaderboardSnapshot({ grade, limit: 50 }),
+    questionService.getVisibleQuestionsForUser(user, { grade }),
+    getLeaderboardSnapshot({ grade, limit: 50, user, scope: 'teacher' }),
   ]);
 
   const levelIds = new Set(levels.map((l) => l.id));
   const userAttempts =
-    user && user.role === 'student' ? await repository.listAttempts({ userId: user.id }) : [];
+    user && user.role === 'student'
+      ? await repository.listAttempts({ userId: user.id, periodKey })
+      : [];
   const attemptMap = new Map(userAttempts.map((a) => [a.questionId, a]));
 
-  const questions = allQuestions
+  const questions = visibleQuestions
     .filter((q) => levelIds.has(q.levelId))
-    .sort((a, b) => (a.levelId !== b.levelId ? a.levelId.localeCompare(b.levelId) : (a.order || 0) - (b.order || 0)))
+    .sort((a, b) =>
+      a.levelId !== b.levelId ? a.levelId.localeCompare(b.levelId) : (a.order || 0) - (b.order || 0)
+    )
     .map((q) => {
       const att = attemptMap.get(q.id);
       return {
@@ -92,9 +128,10 @@ async function getOfflineBundle({ grade = 4, includeAnswerHashes = true, user = 
     });
 
   const studentProgress =
-    user && user.role === 'student' ? await attemptService.getStudentProgress(user.id) : null;
+    user && user.role === 'student' ? await attemptService.getStudentProgress(user) : null;
 
   const contentVersion = computeVersionHash({
+    periodKey,
     levels: levels.map((l) => ({ id: l.id, title: l.title, totalQuestions: l.totalQuestions })),
     questions: questions.map((q) => ({
       id: q.id,
@@ -109,6 +146,8 @@ async function getOfflineBundle({ grade = 4, includeAnswerHashes = true, user = 
   return {
     version: contentVersion,
     generatedAt: new Date().toISOString(),
+    periodKey,
+    weeklyCycle,
     offlineGradingFormula: 'SHA-256(`${questionId}:${selectedCardIds.join(",")}`)',
     levels,
     questions,
@@ -169,11 +208,13 @@ async function syncBatchAttempts(user, { attempts, grade = 4, className = null }
   }
 
   const [latestProgress, leaderboardSnapshot] = await Promise.all([
-    attemptService.getStudentProgress(user.id),
+    attemptService.getStudentProgress(user),
     getLeaderboardSnapshot({
       grade: grade || user.grade || 4,
       className,
       limit: 50,
+      user,
+      scope: 'teacher',
     }),
   ]);
 

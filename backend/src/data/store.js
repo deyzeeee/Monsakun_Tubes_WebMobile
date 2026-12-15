@@ -2,10 +2,12 @@ const fs = require('fs');
 const path = require('path');
 const config = require('../config/env');
 const { isSupabaseConfigured } = require('../config/supabase');
+const { schoolsSeed } = require('./seed/schools.seed');
 const { usersSeed } = require('./seed/users.seed');
 const { levelsSeed } = require('./seed/levels.seed');
 const { questionsSeed } = require('./seed/questions.seed');
 const { attemptsSeed } = require('./seed/attempts.seed');
+const { PERMANENT_PERIOD } = require('../utils/weeklyCycle');
 
 const STORAGE_DIR = path.join(__dirname, '../../storage');
 const DB_FILE = path.join(STORAGE_DIR, 'db.json');
@@ -18,11 +20,57 @@ function clone(data) {
 
 function buildInitialData() {
   return {
+    schools: clone(schoolsSeed),
     users: clone(usersSeed),
     levels: clone(levelsSeed),
     questions: clone(questionsSeed),
     attempts: clone(attemptsSeed),
   };
+}
+
+function normalizeLoadedData(parsed) {
+  let dirty = false;
+  if (!Array.isArray(parsed.schools) || parsed.schools.length === 0) {
+    parsed.schools = clone(schoolsSeed);
+    dirty = true;
+  }
+
+  const seedUserMap = new Map(usersSeed.map((u) => [u.id, u]));
+  parsed.users = parsed.users.map((u) => {
+    if (u.schoolId) return u;
+    dirty = true;
+    const seedMatch = seedUserMap.get(u.id);
+    if (seedMatch) {
+      return {
+        ...u,
+        schoolId: seedMatch.schoolId,
+        teacherId: seedMatch.teacherId ?? null,
+      };
+    }
+    if (u.role === 'teacher') {
+      return { ...u, schoolId: 'school-2', teacherId: null };
+    }
+    return {
+      ...u,
+      schoolId: 'school-1',
+      teacherId: null,
+      className: u.className || 'Umum',
+    };
+  });
+
+  parsed.questions = parsed.questions.map((q) => {
+    if (q.createdByTeacherId !== undefined) return q;
+    dirty = true;
+    return { ...q, createdByTeacherId: null };
+  });
+
+  parsed.attempts = parsed.attempts.map((a) => {
+    if (a.periodKey) return a;
+    dirty = true;
+    return { ...a, periodKey: PERMANENT_PERIOD };
+  });
+
+  return { parsed, dirty };
 }
 
 class DataStore {
@@ -40,7 +88,9 @@ class DataStore {
         const raw = fs.readFileSync(DB_FILE, 'utf8');
         const parsed = JSON.parse(raw);
         if (parsed.users && parsed.levels && parsed.questions && parsed.attempts) {
-          return parsed;
+          const { parsed: normalized, dirty } = normalizeLoadedData(parsed);
+          if (dirty) this._persist(normalized);
+          return normalized;
         }
       } catch (err) {
         console.warn('[DataStore] Gagal membaca db.json, memuat ulang seed data:', err.message);
@@ -75,6 +125,10 @@ class DataStore {
     this.data = buildInitialData();
     this._persist(this.data);
     return this.data;
+  }
+
+  get schools() {
+    return this.data.schools;
   }
 
   get users() {

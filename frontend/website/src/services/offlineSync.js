@@ -26,19 +26,26 @@ export function getCachedBundle(userId = null) {
       return null;
     }
   }
+  if (bundle.weeklyCycle?.nextResetAt && Date.now() >= Date.parse(bundle.weeklyCycle.nextResetAt)) {
+    return null;
+  }
   return bundle;
 }
 
 export function clearUserOfflineBundle() {
   safeStorage.remove(KEYS.bundle);
   safeStorage.remove(KEYS.bundleUser);
+  safeStorage.remove(KEYS.leaderboard);
 }
 
-export function getOfflineQueue(userId = null) {
+export function getOfflineQueue(userId = null, periodKey = null) {
   const queue = safeStorage.getJSON(KEYS.queue, []);
   if (!Array.isArray(queue)) return [];
-  if (!userId) return queue;
-  return queue.filter((item) => item.userId === userId);
+  return queue.filter((item) => {
+    if (userId && item.userId !== userId) return false;
+    if (periodKey && (item.periodKey || 'PERMANENT') !== periodKey) return false;
+    return true;
+  });
 }
 
 export function saveOfflineQueue(queue) {
@@ -47,17 +54,22 @@ export function saveOfflineQueue(queue) {
 
 export function queueOfflineAttempt(attempt) {
   const all = getOfflineQueue();
+  const bundle = getCachedBundle(attempt.userId);
+  const resolvedPeriod = attempt.periodKey || bundle?.periodKey || 'PERMANENT';
+
   const exists = all.some(
-    (item) => item.userId === attempt.userId && item.questionId === attempt.questionId
+    (item) =>
+      item.userId === attempt.userId &&
+      item.questionId === attempt.questionId &&
+      (item.periodKey || 'PERMANENT') === resolvedPeriod
   );
   if (exists) {
     return { queued: false, queue: all };
   }
-  const updated = [...all, attempt];
+  const updated = [...all, { ...attempt, periodKey: resolvedPeriod }];
   saveOfflineQueue(updated);
 
   // Tandai soal sudah dikerjakan di bundle lokal agar anti-refresh tetap aktif saat offline
-  const bundle = getCachedBundle(attempt.userId);
   if (bundle && Array.isArray(bundle.questions)) {
     bundle.questions = bundle.questions.map((q) =>
       q.id === attempt.questionId
@@ -88,7 +100,17 @@ export async function fetchAndCacheBundle(token, userId = null, force = false) {
   if (userId) safeStorage.set(KEYS.bundleUser, userId);
 
   if (stored.leaderboardSnapshot) {
-    saveLeaderboardCache({ grade: 4, className: '', levelId: '' }, stored.leaderboardSnapshot, stored.etag);
+    saveLeaderboardCache(
+      {
+        userId: userId || 'public',
+        scope: stored.leaderboardSnapshot.scope || 'teacher',
+        grade: 4,
+        className: '',
+        levelId: '',
+      },
+      stored.leaderboardSnapshot,
+      stored.leaderboardSnapshot.version ? `"${stored.leaderboardSnapshot.version}"` : stored.etag
+    );
   }
   return stored;
 }
@@ -137,7 +159,13 @@ export async function flushOfflineQueue(token, userId) {
   // Perbarui leaderboard cache jika ada snapshot terbaru
   if (data.leaderboardSnapshot) {
     saveLeaderboardCache(
-      { grade: 4, className: '', levelId: '' },
+      {
+        userId: userId || 'public',
+        scope: data.leaderboardSnapshot.scope || 'teacher',
+        grade: 4,
+        className: '',
+        levelId: '',
+      },
       data.leaderboardSnapshot,
       data.leaderboardSnapshot.version ? `"${data.leaderboardSnapshot.version}"` : null
     );
@@ -205,8 +233,14 @@ export function gradeOffline(question, selectedCardIds) {
   };
 }
 
-function cacheKeyForLeaderboard({ grade = 4, className = '', levelId = '' }) {
-  return `${grade || 4}|${className || ''}|${levelId || ''}`;
+function cacheKeyForLeaderboard({
+  userId = 'public',
+  scope = 'teacher',
+  grade = 4,
+  className = '',
+  levelId = '',
+}) {
+  return `${userId || 'public'}|${scope || 'teacher'}|${grade || 4}|${className || ''}|${levelId || ''}`;
 }
 
 export function getLeaderboardCache(filters) {
@@ -228,9 +262,9 @@ export function saveLeaderboardCache(filters, snapshot, etag = null) {
  * Menggabungkan skor antrean offline milik siswa ke snapshot leaderboard cache
  * agar peringkat terasa real-time bahkan ketika offline.
  */
-export function mergeOfflineQueueIntoLeaderboard(rankings = [], user) {
+export function mergeOfflineQueueIntoLeaderboard(rankings = [], user, activePeriodKey = null) {
   if (!user || user.role !== 'student' || user.isGuest) return rankings;
-  const pending = getOfflineQueue(user.id);
+  const pending = getOfflineQueue(user.id, activePeriodKey);
   if (pending.length === 0) return rankings;
 
   const extraScore = pending.reduce((sum, item) => sum + (item.scoreEarned || 0), 0);

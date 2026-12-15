@@ -115,8 +115,11 @@ export default function Quiz() {
 
       if (!active) return;
 
+      const cachedBundle = !isGuest ? getCachedBundle(user?.id) : null;
       const queuedIds = new Set(
-        !isGuest && user?.id ? getOfflineQueue(user.id).map((q) => q.questionId) : []
+        !isGuest && user?.id
+          ? getOfflineQueue(user.id, cachedBundle?.periodKey || null).map((q) => q.questionId)
+          : []
       );
 
       const totalCount = rawQuestions.length;

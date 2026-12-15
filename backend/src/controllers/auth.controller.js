@@ -12,7 +12,21 @@ async function login(req, res, next) {
 
 async function register(req, res, next) {
   try {
-    const result = await authService.register(req.body || {});
+    const body = req.body || {};
+    const result = await authService.register({
+      name: body.name,
+      email: body.email,
+      username: body.username,
+      password: body.password,
+      role: body.role,
+      grade: body.grade,
+      className: body.className,
+      inviteCode: body.inviteCode,
+      schoolMode: body.schoolMode,
+      schoolName: body.schoolName,
+      schoolCode: body.schoolCode,
+      teacherId: body.teacherId,
+    });
     const label = result.user.role === 'teacher' ? 'guru' : 'siswa';
     return sendSuccess(res, `Registrasi akun ${label} berhasil.`, result, 201);
   } catch (err) {

@@ -206,10 +206,79 @@ CREATE INDEX IF NOT EXISTS idx_riwayat_client_attempt
   ON riwayat_jawaban (siswa_id, client_attempt_id);
 
 -- ========================================================
--- 6. OPSIONAL: KEAMANAN ROW LEVEL SECURITY (RLS) SUPABASE
+-- 6. MULTI-SEKOLAH, ISOLASI GURU, KEPEMILIKAN SOAL, & RESET MINGGUAN
+-- Aman dijalankan ulang (idempotent) tanpa menghapus data soal lama.
+-- ========================================================
+CREATE TABLE IF NOT EXISTS sekolah (
+  id SERIAL PRIMARY KEY,
+  nama_sekolah TEXT NOT NULL,
+  kode_sekolah TEXT NOT NULL UNIQUE,
+  is_public BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+INSERT INTO sekolah (nama_sekolah, kode_sekolah, is_public) VALUES
+  ('Umum', 'UMUM', TRUE),
+  ('SDN Uji Coba', 'SDNUJICOBA_MONSAKUN25', FALSE)
+ON CONFLICT (kode_sekolah) DO NOTHING;
+
+ALTER TABLE admin_guru
+  ADD COLUMN IF NOT EXISTS sekolah_id INT REFERENCES sekolah(id) ON DELETE RESTRICT;
+
+UPDATE admin_guru
+SET sekolah_id = (SELECT id FROM sekolah WHERE kode_sekolah = 'SDNUJICOBA_MONSAKUN25' LIMIT 1)
+WHERE sekolah_id IS NULL;
+
+ALTER TABLE siswa
+  ADD COLUMN IF NOT EXISTS sekolah_id INT REFERENCES sekolah(id) ON DELETE RESTRICT,
+  ADD COLUMN IF NOT EXISTS guru_id INT REFERENCES admin_guru(id) ON DELETE SET NULL;
+
+UPDATE siswa
+SET
+  sekolah_id = (SELECT id FROM sekolah WHERE kode_sekolah = 'UMUM' LIMIT 1),
+  guru_id = NULL,
+  rombel = 'Umum'
+WHERE sekolah_id IS NULL;
+
+ALTER TABLE soal
+  ADD COLUMN IF NOT EXISTS created_by_guru_id INT REFERENCES admin_guru(id) ON DELETE SET NULL;
+
+ALTER TABLE riwayat_jawaban
+  ADD COLUMN IF NOT EXISTS periode_minggu TEXT NOT NULL DEFAULT 'PERMANENT';
+
+ALTER TABLE riwayat_jawaban
+  DROP CONSTRAINT IF EXISTS uq_siswa_soal_sekali;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'uq_siswa_soal_periode'
+  ) THEN
+    ALTER TABLE riwayat_jawaban
+      ADD CONSTRAINT uq_siswa_soal_periode UNIQUE (siswa_id, soal_id, periode_minggu);
+  END IF;
+END $$;
+
+CREATE INDEX IF NOT EXISTS idx_admin_guru_sekolah
+  ON admin_guru (sekolah_id);
+
+CREATE INDEX IF NOT EXISTS idx_siswa_sekolah_guru
+  ON siswa (sekolah_id, guru_id);
+
+CREATE INDEX IF NOT EXISTS idx_soal_created_by_guru
+  ON soal (created_by_guru_id);
+
+CREATE INDEX IF NOT EXISTS idx_riwayat_siswa_periode
+  ON riwayat_jawaban (siswa_id, periode_minggu);
+
+-- ========================================================
+-- 7. OPSIONAL: KEAMANAN ROW LEVEL SECURITY (RLS) SUPABASE
 -- Jalankan bagian ini jika backend terhubung menggunakan SUPABASE_SERVICE_ROLE_KEY
 -- agar akses langsung dari client browser menggunakan anon key diblokir otomatis.
 -- ========================================================
+-- ALTER TABLE sekolah ENABLE ROW LEVEL SECURITY;
 -- ALTER TABLE admin_guru ENABLE ROW LEVEL SECURITY;
 -- ALTER TABLE soal ENABLE ROW LEVEL SECURITY;
 -- ALTER TABLE siswa ENABLE ROW LEVEL SECURITY;

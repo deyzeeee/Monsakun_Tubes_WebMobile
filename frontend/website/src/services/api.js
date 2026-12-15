@@ -62,10 +62,12 @@ async function request(path, { method = 'GET', body = null, token = null, etag =
 export const api = {
   health: () => request('/health', { timeoutMs: 4000 }),
 
-  // Auth
+  // Auth & Schools
   login: (payload) => request('/auth/login', { method: 'POST', body: payload }),
   register: (payload) => request('/auth/register', { method: 'POST', body: payload }),
   me: (token) => request('/auth/me', { token }),
+  lookupSchool: (code) =>
+    request(`/schools/lookup?code=${encodeURIComponent(String(code || '').trim())}`),
 
   // Student & Public Curriculum
   getLevels: (token, grade = 4) => request(`/levels?grade=${grade}`, { token }),
@@ -82,11 +84,20 @@ export const api = {
     request(`/attempts/history${levelId ? `?levelId=${encodeURIComponent(levelId)}` : ''}`, { token }),
 
   // Leaderboard & Offline-First Sync
-  getLeaderboard: ({ grade = 4, className = '', levelId = '', limit = 50, etag = null } = {}) => {
+  getLeaderboard: ({
+    token = null,
+    grade = 4,
+    className = '',
+    levelId = '',
+    scope = 'teacher',
+    limit = 50,
+    etag = null,
+  } = {}) => {
     const params = new URLSearchParams({ grade: String(grade), limit: String(limit) });
     if (className) params.set('className', className);
     if (levelId) params.set('levelId', levelId);
-    return request(`/leaderboard?${params.toString()}`, { etag });
+    if (scope) params.set('scope', scope);
+    return request(`/leaderboard?${params.toString()}`, { token, etag });
   },
   getOfflineBundle: (token, { grade = 4, etag = null } = {}) =>
     request(`/sync/bundle?grade=${grade}`, { token, etag }),

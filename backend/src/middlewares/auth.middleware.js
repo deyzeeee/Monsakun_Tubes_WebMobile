@@ -1,6 +1,25 @@
 const { verifyToken } = require('../utils/token');
 const { AppError } = require('../utils/errors');
 const { repository } = require('../data/repository');
+const schoolService = require('../services/school.service');
+
+function buildReqUser(enrichedUser) {
+  return {
+    id: enrichedUser.id,
+    name: enrichedUser.name,
+    email: enrichedUser.email,
+    username: enrichedUser.username,
+    role: enrichedUser.role,
+    grade: enrichedUser.grade,
+    className: enrichedUser.className,
+    schoolId: enrichedUser.schoolId,
+    schoolName: enrichedUser.schoolName,
+    schoolCode: enrichedUser.schoolCode,
+    isGeneral: enrichedUser.isGeneral,
+    teacherId: enrichedUser.teacherId,
+    teacherName: enrichedUser.teacherName,
+  };
+}
 
 /**
  * Wajib login (Bearer Token di header Authorization).
@@ -23,15 +42,8 @@ async function authenticate(req, _res, next) {
       return next(new AppError('Akun pengguna tidak ditemukan.', 401));
     }
 
-    req.user = {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      username: user.username,
-      role: user.role,
-      grade: user.grade,
-      className: user.className,
-    };
+    const enriched = await schoolService.enrichUser(user);
+    req.user = buildReqUser(enriched);
     return next();
   } catch (err) {
     return next(err);
@@ -52,15 +64,8 @@ async function optionalAuth(req, _res, next) {
     if (payload) {
       const user = await repository.findUserById(payload.sub);
       if (user) {
-        req.user = {
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          username: user.username,
-          role: user.role,
-          grade: user.grade,
-          className: user.className,
-        };
+        const enriched = await schoolService.enrichUser(user);
+        req.user = buildReqUser(enriched);
       }
     }
     return next();

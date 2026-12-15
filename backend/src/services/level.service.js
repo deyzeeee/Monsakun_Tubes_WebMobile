@@ -1,6 +1,8 @@
 const crypto = require('crypto');
 const { repository } = require('../data/repository');
 const { AppError } = require('../utils/errors');
+const questionService = require('./question.service');
+const { resolveUserPeriodKey } = require('../utils/weeklyCycle');
 
 function computeStudentLevelProgress(levelQuestions, userAttempts, levelId) {
   const attemptedSet = new Set(
@@ -34,9 +36,13 @@ async function listLevels({ grade, includeInactive = false, user = null } = {}) 
     levels = levels.filter((l) => l.targetGrade === parsedGrade);
   }
 
-  const allQuestions = await repository.listQuestions();
-  const userAttempts =
-    user && user.role === 'student' ? await repository.listAttempts({ userId: user.id }) : [];
+  const periodKey = resolveUserPeriodKey(user);
+  const [allQuestions, userAttempts] = await Promise.all([
+    questionService.getVisibleQuestionsForUser(user, { grade }),
+    user && user.role === 'student'
+      ? repository.listAttempts({ userId: user.id, periodKey })
+      : Promise.resolve([]),
+  ]);
 
   return levels.map((level) => {
     const levelQuestions = allQuestions.filter((q) => q.levelId === level.id);
@@ -59,11 +65,16 @@ async function getLevelById(levelId, user = null) {
     throw new AppError(`Level dengan id '${levelId}' tidak ditemukan.`, 404);
   }
 
-  const levelQuestions = await repository.listQuestions({ levelId: level.id });
+  const periodKey = resolveUserPeriodKey(user);
+  const levelQuestions = await questionService.getVisibleQuestionsForUser(user, { levelId: level.id });
   const result = { ...level, totalQuestions: levelQuestions.length };
 
   if (user && user.role === 'student') {
-    const userAttempts = await repository.listAttempts({ userId: user.id, levelId: level.id });
+    const userAttempts = await repository.listAttempts({
+      userId: user.id,
+      levelId: level.id,
+      periodKey,
+    });
     result.progress = computeStudentLevelProgress(levelQuestions, userAttempts, level.id);
   }
 

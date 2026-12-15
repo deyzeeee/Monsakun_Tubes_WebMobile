@@ -1,9 +1,9 @@
 const adminService = require('../services/admin.service');
 const { sendSuccess } = require('../utils/response');
 
-async function dashboard(_req, res, next) {
+async function dashboard(req, res, next) {
   try {
-    const stats = await adminService.getDashboardStats();
+    const stats = await adminService.getDashboardStats(req.user);
     return sendSuccess(res, 'Data dashboard guru berhasil diambil.', stats);
   } catch (err) {
     return next(err);
@@ -12,7 +12,7 @@ async function dashboard(_req, res, next) {
 
 async function listStudents(req, res, next) {
   try {
-    const students = await adminService.listStudents({
+    const students = await adminService.listStudents(req.user, {
       grade: req.query.grade,
       className: req.query.className,
     });
@@ -27,7 +27,7 @@ async function listStudents(req, res, next) {
 
 async function studentDetail(req, res, next) {
   try {
-    const data = await adminService.getStudentDetail(req.params.id);
+    const data = await adminService.getStudentDetail(req.user, req.params.id);
     return sendSuccess(res, 'Detail performa siswa berhasil diambil.', data);
   } catch (err) {
     return next(err);
@@ -36,7 +36,7 @@ async function studentDetail(req, res, next) {
 
 async function createStudent(req, res, next) {
   try {
-    const created = await adminService.createStudentByTeacher(req.body || {});
+    const created = await adminService.createStudentByTeacher(req.user, req.body || {});
     return sendSuccess(res, 'Akun siswa baru berhasil ditambahkan.', created, 201);
   } catch (err) {
     return next(err);
@@ -45,7 +45,7 @@ async function createStudent(req, res, next) {
 
 async function deleteStudent(req, res, next) {
   try {
-    const removed = await adminService.deleteStudent(req.params.id);
+    const removed = await adminService.deleteStudent(req.user, req.params.id);
     return sendSuccess(res, 'Akun siswa berhasil dihapus.', removed);
   } catch (err) {
     return next(err);
@@ -54,7 +54,7 @@ async function deleteStudent(req, res, next) {
 
 async function resetStudentAttempts(req, res, next) {
   try {
-    const result = await adminService.resetStudentAttempts(req.params.id, {
+    const result = await adminService.resetStudentAttempts(req.user, req.params.id, {
       questionId: req.query.questionId || null,
       levelId: req.query.levelId || null,
     });
@@ -66,7 +66,7 @@ async function resetStudentAttempts(req, res, next) {
 
 async function questionStats(req, res, next) {
   try {
-    const stats = await adminService.getQuestionAnalytics(req.params.id);
+    const stats = await adminService.getQuestionAnalytics(req.user, req.params.id);
     return sendSuccess(res, 'Statistik soal berhasil diambil.', stats);
   } catch (err) {
     return next(err);

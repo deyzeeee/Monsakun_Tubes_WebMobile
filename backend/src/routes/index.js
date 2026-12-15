@@ -3,6 +3,7 @@ const { sendSuccess } = require('../utils/response');
 const { repository } = require('../data/repository');
 
 const authRoutes = require('./auth.routes');
+const schoolRoutes = require('./school.routes');
 const levelRoutes = require('./level.routes');
 const questionRoutes = require('./question.routes');
 const attemptRoutes = require('./attempt.routes');
@@ -22,6 +23,7 @@ router.get('/health', (_req, res) => {
 });
 
 router.use('/auth', authRoutes);
+router.use('/schools', schoolRoutes);
 router.use('/levels', levelRoutes);
 router.use('/questions', questionRoutes);
 router.use('/attempts', attemptRoutes);

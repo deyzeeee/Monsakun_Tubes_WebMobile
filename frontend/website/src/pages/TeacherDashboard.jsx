@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import NotebookLayout from '../components/NotebookLayout';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
@@ -9,6 +10,7 @@ import {
   setGuestQuestions,
   setGuestStudents,
 } from '../services/guestStore';
+import trophyImg from '../assets/trophy.png';
 
 const CARD_IDS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
@@ -29,6 +31,7 @@ const DB_BADGE_MAP = {
 };
 
 export default function TeacherDashboard() {
+  const navigate = useNavigate();
   const { user, token, isGuest, dbMode } = useAuth();
 
   const [activeTab, setActiveTab] = useState('students');
@@ -41,6 +44,8 @@ export default function TeacherDashboard() {
     totalAttempts: 0,
     overallAccuracyPercent: 0,
   });
+  const [schoolInfo, setSchoolInfo] = useState(null);
+  const [copiedCode, setCopiedCode] = useState(false);
   const [students, setStudents] = useState([]);
   const [questions, setQuestions] = useState([]);
   const [serverDbMode, setServerDbMode] = useState(dbMode);
@@ -84,6 +89,7 @@ export default function TeacherDashboard() {
       const qList = getGuestQuestions();
 
       setServerDbMode('latihan');
+      setSchoolInfo(null);
       setStudents(sList);
       setQuestions(qList);
       setSummary(getGuestTeacherSummary());
@@ -103,6 +109,7 @@ export default function TeacherDashboard() {
       const qList = questionsRes.data?.questions || [];
 
       setServerDbMode(dash.databaseMode || dbMode);
+      setSchoolInfo(dash.school || null);
       setSummary(
         dash.summary || {
           totalStudents: stList.length,
@@ -470,9 +477,33 @@ export default function TeacherDashboard() {
   }
 
   const dbBadge = DB_BADGE_MAP[serverDbMode] || DB_BADGE_MAP.json;
+  const activeSchoolName = schoolInfo?.name || user?.schoolName || '';
+  const activeSchoolCode = schoolInfo?.code || user?.schoolCode || '';
+
+  async function handleCopySchoolCode() {
+    if (!activeSchoolCode) return;
+    try {
+      await navigator.clipboard?.writeText(activeSchoolCode);
+      setCopiedCode(true);
+      setTimeout(() => setCopiedCode(false), 2000);
+    } catch {
+      showNotice(`Kode sekolah Anda: ${activeSchoolCode}`);
+    }
+  }
 
   return (
-    <NotebookLayout>
+    <NotebookLayout
+      extraNav={
+        <button
+          type="button"
+          onClick={() => navigate('/leaderboard')}
+          className="flex cursor-pointer items-center gap-1.5 rounded-xl border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3.5 py-2.5 font-nunito text-sm font-extrabold text-[#24201C] shadow-[0_3px_0_0_#DDD0B8] transition hover:-translate-y-0.5"
+        >
+          <img src={trophyImg} alt="" aria-hidden="true" className="h-4 w-4 object-contain" />
+          <span>Peringkat</span>
+        </button>
+      }
+    >
       <section className="mx-auto flex w-full max-w-[960px] flex-col gap-5">
         {/* Header Dashboard */}
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -482,6 +513,7 @@ export default function TeacherDashboard() {
             </h1>
             <p className="mt-1 font-nunito text-sm font-bold text-[#595147]">
               Masuk sebagai {user?.name || 'Guru'}
+              {!isGuest && activeSchoolName ? ` · ${activeSchoolName}` : ''}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -490,6 +522,32 @@ export default function TeacherDashboard() {
             </span>
           </div>
         </div>
+
+        {/* Kartu Sekolah & Salin Kode Sekolah */}
+        {!isGuest && activeSchoolCode && activeSchoolCode !== 'UMUM' && (
+          <div className="flex flex-col justify-between gap-3 rounded-[18px] border-2 border-[#1D63B8] bg-[#E6F1FC] px-5 py-4 sm:flex-row sm:items-center">
+            <div>
+              <p className="font-nunito text-xs font-extrabold tracking-wide text-[#144B8E] uppercase">
+                Sekolah Terdaftar · {activeSchoolName}
+              </p>
+              <p className="mt-1 font-nunito text-sm font-bold text-[#24201C]">
+                Bagikan kode sekolah ini kepada siswa Anda atau sesama guru di sekolah yang sama saat mendaftar.
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <span className="rounded-xl border-2 border-[#12417A] bg-[#FFFDF8] px-3.5 py-2 font-mono text-sm font-extrabold text-[#144B8E]">
+                {activeSchoolCode}
+              </span>
+              <button
+                type="button"
+                onClick={handleCopySchoolCode}
+                className="cursor-pointer rounded-xl border-2 border-[#12417A] bg-[#1D63B8] px-3.5 py-2 font-nunito text-xs font-extrabold text-white transition hover:brightness-105"
+              >
+                {copiedCode ? 'Tersalin!' : 'Salin Kode'}
+              </button>
+            </div>
+          </div>
+        )}
 
         {banner.text && (
           <div
@@ -561,9 +619,16 @@ export default function TeacherDashboard() {
             {activeTab === 'students' && (
               <section className="flex flex-col gap-4 rounded-[20px] border-2 border-[#DDD0B8] bg-[#FFFDF8] p-5 shadow-[0_5px_0_0_#DDD0B8] sm:p-[26px]">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="font-fredoka text-xl font-bold text-[#24201C]">
-                    Hasil &amp; Peringkat Siswa
-                  </h2>
+                  <div>
+                    <h2 className="font-fredoka text-xl font-bold text-[#24201C]">
+                      Hasil &amp; Peringkat Siswa
+                    </h2>
+                    {!isGuest && (
+                      <p className="mt-0.5 font-nunito text-xs font-bold text-[#7A6E5D]">
+                        Menampilkan khusus siswa yang terhubung ke akun Anda.
+                      </p>
+                    )}
+                  </div>
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
@@ -749,35 +814,52 @@ export default function TeacherDashboard() {
                   </div>
 
                   <div className="flex flex-col gap-3">
-                    {filteredQuestions.map((q, idx) => (
-                      <div
-                        key={q.id}
-                        className="rounded-[14px] border-2 border-[#DDD0B8] bg-[#F2E9D8] p-4"
-                      >
-                        <div className="flex flex-wrap items-start justify-between gap-3">
-                          <div className="min-w-0 flex-1">
-                            <p className="font-nunito text-sm font-extrabold text-[#144B8E]">
-                              #{idx + 1} ({q.levelId.toUpperCase()} · {q.points} poin) —{' '}
-                              {q.instruction || q.targetEquation}
-                            </p>
+                    {filteredQuestions.map((q, idx) => {
+                      const canEditQuestion = isGuest || Boolean(q.canManage);
+                      return (
+                        <div
+                          key={q.id}
+                          className="rounded-[14px] border-2 border-[#DDD0B8] bg-[#F2E9D8] p-4"
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div className="min-w-0 flex-1">
+                              <div className="mb-1 flex flex-wrap items-center gap-2">
+                                {!isGuest && (
+                                  <span
+                                    className={`rounded-md border px-2 py-0.5 font-nunito text-[11px] font-extrabold ${
+                                      canEditQuestion
+                                        ? 'border-[#237A45] bg-[#E8F7EE] text-[#237A45]'
+                                        : 'border-[#DDD0B8] bg-[#FFFDF8] text-[#595147]'
+                                    }`}
+                                  >
+                                    {canEditQuestion ? 'Soal Saya' : 'Soal Bawaan'}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="font-nunito text-sm font-extrabold text-[#144B8E]">
+                                #{idx + 1} ({q.levelId.toUpperCase()} · {q.points} poin) —{' '}
+                                {q.instruction || q.targetEquation}
+                              </p>
+                            </div>
+                            {canEditQuestion && (
+                              <div className="flex shrink-0 gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => startEditQuestion(q)}
+                                  className="cursor-pointer rounded-lg border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3 py-1.5 font-nunito text-xs font-extrabold"
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteQuestion(q.id)}
+                                  className="cursor-pointer rounded-lg border-2 border-[#C23B2B] bg-[#FDECEC] px-3 py-1.5 font-nunito text-xs font-extrabold text-[#B42318]"
+                                >
+                                  Hapus
+                                </button>
+                              </div>
+                            )}
                           </div>
-                          <div className="flex shrink-0 gap-2">
-                            <button
-                              type="button"
-                              onClick={() => startEditQuestion(q)}
-                              className="cursor-pointer rounded-lg border-2 border-[#7A6E5D] bg-[#FFFDF8] px-3 py-1.5 font-nunito text-xs font-extrabold"
-                            >
-                              Edit
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteQuestion(q.id)}
-                              className="cursor-pointer rounded-lg border-2 border-[#C23B2B] bg-[#FDECEC] px-3 py-1.5 font-nunito text-xs font-extrabold text-[#B42318]"
-                            >
-                              Hapus
-                            </button>
-                          </div>
-                        </div>
 
                         <div className="mt-2.5 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                           {(q.cards || []).map((c) => (
@@ -800,8 +882,9 @@ export default function TeacherDashboard() {
                             </span>
                           ))}
                         </div>
-                      </div>
-                    ))}
+                        </div>
+                      );
+                    })}
                   </div>
                 </section>
 

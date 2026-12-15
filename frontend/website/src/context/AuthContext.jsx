@@ -148,7 +148,18 @@ export function AuthProvider({ children }) {
   );
 
   const register = useCallback(
-    async ({ name, username, password, role = 'student', className = '4A', inviteCode = '' }) => {
+    async ({
+      name,
+      username,
+      password,
+      role = 'student',
+      className = '4A',
+      inviteCode = '',
+      schoolMode = '',
+      schoolName = '',
+      schoolCode = '',
+      teacherId = '',
+    }) => {
       const res = await api.register({
         name,
         username,
@@ -157,6 +168,10 @@ export function AuthProvider({ children }) {
         grade: 4,
         className,
         inviteCode,
+        schoolMode,
+        schoolName,
+        schoolCode,
+        teacherId,
       });
       const { token, user } = res.data;
       const nextSession = { token, user: { ...user, isGuest: false } };
